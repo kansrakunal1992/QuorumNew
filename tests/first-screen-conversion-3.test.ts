@@ -24,17 +24,17 @@ describe('1. what is left on the landing screen', () => {
     expect(ci).toContain('<DecisionStarters compact label="Start from an example" onPick={handleExamplePick} />')
     expect(ci).toContain('{!started && <VoiceInput onStart={handleVoiceStart} onTranscript={handleVoiceTranscript} />}')
   })
-  it('the order is: box, then the pills, then the one-line row, then the privacy line', () => {
+  it('the order is: box, then the privacy line, then the pills, then the one-line row', () => {
     const input = hero.indexOf('{inputForm}')
+    const priv  = hero.indexOf('Private \u00B7 nothing is shared without your permission')
     const pills = hero.indexOf("{!gated && QUICK_START_POSITION === 'below' && (")
     const row   = hero.indexOf('<IntakeVideoLink')
     const more  = hero.indexOf("'More examples'")
-    const priv  = hero.indexOf('Private \u00B7 nothing is shared without your permission')
     expect(input).toBeGreaterThan(-1)
-    expect(pills).toBeGreaterThan(input)
+    expect(priv).toBeGreaterThan(input)
+    expect(pills).toBeGreaterThan(priv)
     expect(row).toBeGreaterThan(pills)
     expect(more).toBeGreaterThan(row)
-    expect(priv).toBeGreaterThan(more)
   })
   it('the "N people already here" pill is not touched by this round', () => {
     // It lives outside ChatIntake (the app shell); this round changes neither file that could render it.

@@ -1170,6 +1170,12 @@ export default function ChatIntake({
             </div>
             )}
 
+            {/* Privacy line sits directly under the decision box (and its voice row, which lives inside the form), so the
+                reassurance is read at the moment someone is about to type. It moved up from the foot of the hero. */}
+            <p style={{ fontSize: 11.5, color: 'var(--text-4)', letterSpacing: '0.02em', margin: '8px 0 12px' }}>
+              Private · nothing is shared without your permission
+            </p>
+
             {/* Round 4 (Nov 2026): the four example sentences are gone. The one-tap pills sit here, under the button (and under
                 the voice row, which lives inside the form), so the box stays the first thing on the screen. They are the one
                 fallback for "I can't put it into words". NEXT_PUBLIC_QUICK_START_POSITION=above puts them back out in front. */}
@@ -1219,10 +1225,6 @@ export default function ChatIntake({
                 </p>
               </div>
             )}
-
-            <p style={{ fontSize: 11.5, color: 'var(--text-4)', letterSpacing: '0.02em', margin: 0 }}>
-              Private · nothing is shared without your permission
-            </p>
 
             {/* v15 Phase 3: first visit only -- what happens, an example result, how it builds. Below the box on purpose. */}
             {(frontDoorV15 || founderFrontDoor) && !deskActive && !deskPending && <FrontDoorExplainer />}
