@@ -73,7 +73,7 @@ describe('2. the intro-video link', () => {
     expect(c).toContain('Close {')
     expect(c).toContain('onClick={() => setOpen(false)}')
     expect(c).toContain('zIndex: 9200')
-    expect(src('components/CookieConsent.tsx')).toContain('zIndex: 9100')
+    expect(src('components/CookieConsent.tsx')).toContain('zIndex: 9000')   // the banner (no preferences modal any more) stays below the video's 9200
   })
   it('claims nothing about price, sign-up or length', () => {
     expect(withoutComments(c)).not.toMatch(UNVERIFIED_CLAIM)

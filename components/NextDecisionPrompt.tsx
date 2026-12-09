@@ -76,6 +76,7 @@ export default function NextDecisionPrompt({
   const [linked,    setLinked]    = useState<boolean | null>(null)
   const [parkState, setParkState] = useState<ParkState>('idle')
   const [parkedText, setParkedText] = useState<string | null>(null)
+  const [opening, setOpening] = useState(false)   // R2-9: visible feedback while the next screen loads
   // Phase 2: cross-decision observation (D2 and later) and the habit answer.
   const [obs, setObs] = useState<{ line: string; kind: string } | null>(null)
   const [habit, setHabit] = useState<HabitPrefs | null>(null)
@@ -119,8 +120,10 @@ export default function NextDecisionPrompt({
   function bringNow() {
     track('another_decision_clicked', { surface, with_text: !!trimmed })
     if (onBringNow) { onBringNow(trimmed); return }
+    setOpening(true)
     setDecisionPrefill(trimmed)
-    router.push('/')
+    // R2-9: with nothing typed, ask the home screen to focus its input (?q=1) so the click visibly lands somewhere.
+    router.push(trimmed ? '/' : '/?q=1')
   }
 
   async function park() {
@@ -154,7 +157,7 @@ export default function NextDecisionPrompt({
   }
 
   const showButton = variant === 'full' || !!trimmed
-  const buttonLabel = trimmed ? 'Bring this one now \u2192' : 'Bring me another decision \u2192'
+  const buttonLabel = opening ? 'Opening\u2026' : trimmed ? 'Bring this one now \u2192' : 'Bring me another decision \u2192'
   const buttonClass = emphasis === 'primary' ? 'btn-primary' : 'btn-ghost'
 
   return (

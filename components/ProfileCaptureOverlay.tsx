@@ -205,6 +205,18 @@ export default function ProfileCaptureOverlay({ authToken, deviceId, onDone, ini
           transition: 'transform 0.22s ease',
         }}
       >
+        {/* R2-10: Skip is at the top, so nobody has to scroll to the bottom to get past this. */}
+        <button
+          type="button"
+          onClick={dismiss}
+          style={{
+            background: 'none', border: 'none', padding: '4px 0', marginBottom: 12, cursor: 'pointer', fontFamily: 'inherit',
+            fontSize: 13, fontWeight: 600, color: 'var(--text-2)', textDecoration: 'underline', textUnderlineOffset: 3,
+          }}
+        >
+          &larr; Skip for now
+        </button>
+
         {/* Header */}
         <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--gold)', letterSpacing: '0.08em', marginBottom: 6, textTransform: 'uppercase' }}>
           Before you begin

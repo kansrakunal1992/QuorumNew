@@ -135,12 +135,20 @@ describe('3. voice', () => {
 
 describe('4. the wait for a reply', () => {
   const ci = src('components/ChatIntake.tsx')
-  it('after 4 seconds the wait says what is happening, and after 10 that it is still going; it resets every turn', () => {
-    expect(ci).toContain('waitSecs >= 4 &&')
-    expect(ci).toContain('Reading what you wrote')
-    expect(ci).toContain('Still thinking')
+  it('the wait says what is happening from the first second, and after 10 and 25 that it is still going; it resets every turn', () => {
+    expect(ci).not.toContain('waitSecs >= 4 &&')
+    expect(ci).toContain('Working out your first question')
+    expect(ci).toContain('Thinking about your answer')
+    expect(ci).toContain('Still working')
+    expect(ci).not.toContain('Reading what you wrote')   // implied a finished stage; replaced with present-tense wording
     expect(ci).toContain('if (!sending) { setWaitSecs(0); return }')
     expect(ci).toContain('role="status" aria-live="polite"')
+  })
+  it('a failed turn keeps the message and offers a real Try again that resends it without stacking bubbles', () => {
+    expect(ci).toContain('setRetryable({ text: trimmed, meta, opts, drop: enough ? 1 : 2 })')
+    expect(ci).toContain('function retryLast()')
+    expect(ci).toContain('prev.slice(0, Math.max(0, prev.length - r.drop))')
+    expect(ci).toContain('Try again')
   })
   it('the planner is asked for what is new or changed, not the whole note again', () => {
     const p = src('lib/chat-intake-planner.ts')

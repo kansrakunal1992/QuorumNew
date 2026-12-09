@@ -126,22 +126,40 @@ describe('3. sign-in is never above the input for a first-time visitor', () => {
   })
 })
 
-describe('4. the cookie banner on a phone', () => {
+describe('4. the cookie banner: Essential only (default) or Accept all', () => {
   const c = src('components/CookieConsent.tsx')
 
   it('starts as a one-line bar only on narrow screens; wide screens keep the full banner', () => {
     expect(c).toContain("window.matchMedia('(max-width: 480px)').matches")
-    expect(c).toContain('{!showPrefs && slim && (')
-    expect(c).toContain('{!showPrefs && !slim && (')
+    expect(c).toContain('{slim && (')
+    expect(c).toContain('{!slim && (')
   })
-  it('the bar still offers Accept all, Reject and Manage, and a way to the full text', () => {
-    const bar = c.slice(c.indexOf('\u2500 Slim bar'), c.indexOf('\u2500 Consent Banner'))
-    for (const label of ['Accept all', 'Reject', 'Manage', 'Cookies']) expect(bar).toContain(label)
-    expect(bar).toContain('onClick={accept}')
-    expect(bar).toContain('onClick={reject}')
-    expect(bar).toContain('setSlim(false)')
+  it('offers exactly two choices, Essential only and Accept all; no reject-everything or preferences screen', () => {
+    for (const label of ['Essential only', 'Accept all']) expect(c).toContain(label)
+    expect(c).toContain('onClick={essentialOnly}')
+    expect(c).toContain('onClick={acceptAll}')
+    expect(c).not.toContain('Manage')
+    expect(c).not.toContain('showPrefs')
   })
-  it('the consent events still fire exactly as before', () => {
+  it('Essential only writes functional:false, and Accept all is the only path that writes functional:true', () => {
+    expect(c).toContain('functional: false, analytics: false')
+    expect(c.match(/functional: true/g)?.length).toBe(2)   // the saved choice + its event, both inside acceptAll
+  })
+  it('the consent events still fire', () => {
     for (const e of ["track('consent_shown'", "track('consent_accepted'", "track('consent_rejected'"]) expect(c).toContain(e)
+  })
+})
+
+describe('4b. optional storage needs an explicit Accept all (essential only is what applies by default)', () => {
+  it('functional consent is true only when the saved choice says so; no saved choice means false', () => {
+    const st = src('lib/storage.ts')
+    expect(st).toContain('if (!raw) return false')
+    expect(st).toContain('consent?.functional === true')
+  })
+  it('the visitor counter, A/B-arm flag, hero rotation and email-card flags are all behind that gate', () => {
+    expect(src('components/VisitorCounter.tsx')).toContain('hasFunctionalConsent()')
+    expect(src('components/ChatIntake.tsx')).toContain('hasFunctionalConsent()')
+    expect(src('components/EmailCaptureCard.tsx')).toContain('hasFunctionalConsent()')
+    expect(src('lib/storage.ts')).toMatch(/getAndAdvanceHeroRotationIndex[\s\S]{0,260}hasFunctionalConsent\(\)/)
   })
 })

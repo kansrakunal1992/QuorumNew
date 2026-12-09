@@ -26,7 +26,7 @@
 // instead, so it still avoids re-prompting within the same session.
 
 import { useState, useEffect } from 'react'
-import { getStoredSessionIds, getStoredDeviceId } from '@/lib/storage'
+import { getStoredSessionIds, getStoredDeviceId, hasFunctionalConsent } from '@/lib/storage'
 import GoogleSignInButton from '@/components/GoogleSignInButton'
 
 interface Props {
@@ -58,7 +58,7 @@ export default function EmailCaptureCard({ sessionId }: Props) {
   if (!visible) return null
 
   const handleDismiss = () => {
-    try { sessionStorage.setItem('quorum_brief_email_dismissed', '1') } catch {}
+    try { if (hasFunctionalConsent()) sessionStorage.setItem('quorum_brief_email_dismissed', '1') } catch {}
     setVisible(false)
   }
 
@@ -103,7 +103,7 @@ export default function EmailCaptureCard({ sessionId }: Props) {
       // of this session while the link is unclicked. The actual
       // quorum_user_email key is only ever set post-verification, in
       // app/auth/callback/page.tsx.
-      try { sessionStorage.setItem('quorum_brief_email_pending', '1') } catch {}
+      try { if (hasFunctionalConsent()) sessionStorage.setItem('quorum_brief_email_pending', '1') } catch {}
     } catch {
       setState('idle')
       setError('Something went wrong. Try again.')

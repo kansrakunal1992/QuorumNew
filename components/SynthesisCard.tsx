@@ -1763,7 +1763,7 @@ export default function SynthesisCard({
                 {mirrorActive
                   ? 'This decision has been added to your Mirror profile.'
                   : foundingAvailable
-                  ? 'This decision has been added to your judgment record. Founding Elite unlocks Mirror — ₹999/mo, limited seats.'
+                  ? 'This decision has been added to your judgment record. Founding Elite unlocks Mirror — ₹999/mo for the first founding members only (regular price ₹2,999/mo).'
                   : "This decision has been added to your judgment record. Mirror unlocks the patterns underneath it."}
               </span>
               <a

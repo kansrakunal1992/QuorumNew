@@ -244,7 +244,7 @@ export default function ConnectCard({
             style={{ fontSize: 13, padding: '9px 16px', minHeight: 40 }}
             onClick={() => setExpanded(true)}
           >
-            Keep my record
+            Sign in to keep this on any device
           </button>
           <button style={linkBtn} onClick={dismiss}>Not now</button>
         </div>

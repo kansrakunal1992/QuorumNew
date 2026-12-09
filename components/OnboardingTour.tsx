@@ -595,7 +595,7 @@ export default function OnboardingTour({ steps, onComplete, onSkip, active, page
                 {pageLabel} · {stepIndex + 1} of {steps.length}
               </span>
               <button
-                onClick={() => setShowSkipConfirm(true)}
+                onClick={handleSkip}
                 style={{ background: 'none', border: 'none', fontFamily: 'var(--font-mono)', fontSize: 9.5, letterSpacing: '0.12em', color: 'var(--text-4)', cursor: 'pointer', padding: '4px 0', transition: 'color 0.2s' }}
                 onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-3)')}
                 onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-4)')}

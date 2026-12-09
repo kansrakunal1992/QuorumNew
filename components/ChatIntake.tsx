@@ -61,7 +61,7 @@ import WatchlistSection from '@/components/WatchlistSection'   // Phase 1: parke
 import ConnectCard from '@/components/ConnectCard'                 // Phase 3: optional connect-before-next-decision gate
 import AddToHomeScreenPrompt from '@/components/AddToHomeScreenPrompt'   // Phase 3
 import { getGateMode, resolveArm, isGated } from '@/lib/auth-gate'        // Phase 3
-import { getStoredSessionIds } from '@/lib/storage'                       // Phase 3
+import { getStoredSessionIds, hasFunctionalConsent } from '@/lib/storage' // Phase 3 (+ optional-storage consent gate)
 import { getAuthHeaders } from '@/lib/auth-headers'   // Phase 0: send the token so chat_intakes/sessions get user_id
 import { track, trackError, errorKindFromStatus } from '@/lib/track'   // Phase 0: first-party events; v14: client_error
 import { takeDecisionPrefill } from '@/lib/prefill'    // Phase 1: "Bring it now" hand-off
@@ -119,6 +119,9 @@ function TypewriterLine({ text }: { text: string }) {
   }, [text])
   return <>{shown}</>
 }
+
+// Essential-cookies-only visitors: the A/B-arm report is de-duplicated in memory (nothing is written to the device).
+let gateArmReportedInMemory: string | null = null
 
 export default function ChatIntake({
   chatIntakeId,
@@ -240,8 +243,14 @@ export default function ChatIntake({
   useEffect(() => {
     if (!gateArm) return
     try {
-      if (localStorage.getItem('quorum_gate_arm_reported') === gateArm) return
-      localStorage.setItem('quorum_gate_arm_reported', gateArm)
+      if (hasFunctionalConsent()) {
+        if (localStorage.getItem('quorum_gate_arm_reported') === gateArm) return
+        localStorage.setItem('quorum_gate_arm_reported', gateArm)
+      } else {
+        // Essential cookies only: nothing is written. Report once per page load instead (kept in memory).
+        if (gateArmReportedInMemory === gateArm) return
+        gateArmReportedInMemory = gateArm
+      }
     } catch { return }
     track('gate_arm_assigned', { arm: gateArm, mode: gateMode })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -289,6 +298,10 @@ export default function ChatIntake({
   // Waiting: the first reply of a chat can take several seconds. After a few, say what is happening so the wait does not
   // read as a stall. Plain and true: the message is being read and the next question worked out. Resets every turn.
   const [waitSecs, setWaitSecs] = useState(0)
+  // R1-2: when a turn fails, keep what was sent so "Try again" can resend it without retyping. `drop` = how many bubbles
+  // that attempt added (the person's message + the apology), so the retry does not stack duplicates.
+  const [retryable, setRetryable] = useState<{ text: string; meta?: any; opts?: any; drop: number } | null>(null)
+  const sendRef = useRef<((text: string, meta?: any, opts?: any) => Promise<void>) | null>(null)
   useEffect(() => {
     if (!sending) { setWaitSecs(0); return }
     const t = setInterval(() => setWaitSecs(n => n + 1), 1000)
@@ -423,6 +436,7 @@ export default function ChatIntake({
     const trimmed = text.trim()
     const enough  = !!opts?.enough
     if ((!trimmed && !enough) || sending || transitioning) return
+    setRetryable(null)
 
     if (!enough) {
       setBubbles(prev => [...prev, { role: 'user', content: trimmed }])
@@ -558,12 +572,22 @@ export default function ChatIntake({
       if (apiStatus === null) trackError('chat_turn', 'network', null)   // v14: the request never got an answer
       console.error('[ChatIntake] send failed:', err)
       setQuick(quickRef.current)   // put the tap-answers back so nothing is lost
-      setBubbles(prev => [...prev, { role: 'quorum', content: "Sorry — something slipped. Try that again?" }])
+      setBubbles(prev => [...prev, { role: 'quorum', content: "Sorry — something slipped. Your message is kept; tap Try again." }])
+      setRetryable({ text: trimmed, meta, opts, drop: enough ? 1 : 2 })
     } finally {
       setSending(false)
       inputRef.current?.focus()
     }
   }, [chatIntakeId, deviceId, grantExtraExchanges, sending, transitioning, onChatIntakeId, quick, walkthrough])
+  sendRef.current = send as unknown as (text: string, meta?: any, opts?: any) => Promise<void>
+
+  function retryLast() {
+    const r = retryable
+    if (!r || sending) return
+    setRetryable(null)
+    setBubbles(prev => prev.slice(0, Math.max(0, prev.length - r.drop)))
+    void sendRef.current?.(r.text, r.meta, r.opts)
+  }
 
   // v7 — tap-answers. A chip is a complete answer; "Not sure" is data, not a failure.
   function tapChip(label: string) {
@@ -885,12 +909,27 @@ export default function ChatIntake({
                   animation: `chatDotPulse 1.1s ${i * 0.15}s infinite ease-in-out`,
                 }} />
               ))}
-              {waitSecs >= 4 && (
-                <span role="status" aria-live="polite" style={{ marginLeft: 8, fontSize: 12.5, color: 'var(--text-3)', lineHeight: 1.4 }}>
-                  {waitSecs >= 10 ? 'Still thinking \u2014 a good question takes a moment.' : 'Reading what you wrote\u2026'}
-                </span>
-              )}
+              {/* R1-2: a status line from the first second, worded as what is happening now (never as a finished stage). */}
+              <span role="status" aria-live="polite" style={{ marginLeft: 8, fontSize: 12.5, color: 'var(--text-3)', lineHeight: 1.4 }}>
+                {waitSecs >= 25 ? 'Still working \u2014 this is taking longer than usual.'
+                  : waitSecs >= 10 ? 'Still working \u2014 a good question takes a moment.'
+                  : !chatIntakeId ? 'Working out your first question\u2026'
+                  : 'Thinking about your answer\u2026'}
+              </span>
             </div>
+          )}
+          {retryable && !sending && (
+            <button
+              type="button"
+              onClick={retryLast}
+              style={{
+                alignSelf: 'flex-start', padding: '8px 16px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+                border: '1px solid var(--gold-dim)', background: 'rgba(201,168,76,0.12)', color: 'var(--gold)',
+                cursor: 'pointer', fontFamily: 'inherit',
+              }}
+            >
+              Try again
+            </button>
           )}
 
           {/* v7 — tap-answers under Quorum's latest message. Each chip is a complete

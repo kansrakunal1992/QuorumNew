@@ -81,7 +81,7 @@ export type TrackEventName =
   | 'council_specificity_feedback'
   // v14  cookie banner outcome, errors, sign-in-before-Council gate, payment funnel, record + outcome. Ids/enums/counts only.
   | 'consent_shown'
-  | 'consent_accepted'            // functional: boolean, via: all | preferences
+  | 'consent_accepted'            // functional: boolean, via: all | essential_only
   | 'consent_rejected'
   | 'client_error'                // where, kind (ai_error | rate_limited | network | payment_failed | other), status
   | 'convene_gate_shown'          // the sign-in step shown immediately before the Council would run

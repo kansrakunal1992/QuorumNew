@@ -507,7 +507,7 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
           <button style={primaryBtn} onClick={handleConveneFromDone}>
             Actually, convene the Council
           </button>
-          <div style={{ fontSize: 12.5, color: 'var(--text-4)', marginTop: -4 }}>About a minute</div>
+          <div style={{ fontSize: 12.5, color: 'var(--text-4)', marginTop: -4 }}>Usually under a minute</div>
         </div>
 
         {/* Phase 1: replaces the faint "Start a new decision" reload link. Council stays the primary action above
@@ -682,7 +682,7 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
             </button>
           )}
           <div style={{ fontSize: 13, color: 'var(--text-3)', lineHeight: 1.5, textAlign: 'center' }}>
-            See how six different perspectives read this against what you're leaning toward. About a minute.
+            See how six different perspectives read this against what you're leaning toward. Usually under a minute.
           </div>
           {subPhase === 'reflect' && (
             <button style={secondaryBtn} onClick={() => { track('intake_summary_action', { chat_intake_id: chatIntakeId, action: 'edit' }); setSubPhase('editing') }}>Not quite — let me fix it</button>
@@ -805,7 +805,7 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
       {launchError && <div role="alert" style={{ fontSize: 13.5, color: 'var(--text-1)' }}>{launchError}</div>}
       <button style={primaryBtn} onClick={() => handleConvene()}>Convene the Council</button>
       <div style={{ fontSize: 13, color: 'var(--text-3)', lineHeight: 1.5, textAlign: 'center' }}>
-        See how six different perspectives read this against what you're leaning toward. About a minute.
+        See how six different perspectives read this against what you're leaning toward. Usually under a minute.
       </div>
     </div>
   )

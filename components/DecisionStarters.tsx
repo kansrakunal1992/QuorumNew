@@ -78,8 +78,52 @@ const SMALL_CALLS: { label: string; items: string[] } = {
   ],
 }
 
+// R2-3: the chat hero's "More examples" panel used to show the same category chips as the first screen (a duplicate row).
+// Compact mode now lists real, specific examples instead; the category strip stays for the classic home screen.
+const COMPACT_EXAMPLES: string[] = [
+  'Should I take a startup offer?',
+  'Should I raise money right now?',
+  'Should I pay off debt or invest instead?',
+  'Should I move to a new city?',
+  'Should I have this difficult conversation?',
+  'Which of these two should I do first?',
+]
+
 export default function DecisionStarters({ onPick, compact = false, label = 'Or start with a decision' }: Props) {
   const [open, setOpen] = useState<string | null>(null)
+  if (compact) {
+    return (
+      <div style={{ margin: 0 }}>
+        {label && (
+          <p style={{
+            fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '0.08em',
+            textTransform: 'uppercase', color: 'var(--text-4)', margin: '0 0 8px', textAlign: 'center',
+          }}>
+            {label}
+          </p>
+        )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {COMPACT_EXAMPLES.map(item => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => onPick(item)}
+              style={{
+                width: '100%', textAlign: 'left', padding: '11px 14px', fontSize: 13.5, color: 'var(--text-2)',
+                background: 'var(--bg-card)', border: '1px solid var(--border-dim)', borderRadius: 10, cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+        <p style={{ fontSize: 11, color: 'var(--text-4)', lineHeight: 1.5, margin: '8px 0 0', textAlign: 'center' }}>
+          Tap one to put it in the box, then add your details and send.
+        </p>
+      </div>
+    )
+  }
   // Compact mode (the chat hero) used to show only Career / Business / Money /
   // Personal -- which hid Relationships and Everyday and told every visitor
   // this was for big decisions only. Phase 1: Relationships comes back and

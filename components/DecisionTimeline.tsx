@@ -281,7 +281,7 @@ export default function DecisionTimeline({
               href="/mirror#mirror-cta"
               style={{ fontSize: 11.5, color: 'var(--gold)', fontWeight: 600, textDecoration: 'none' }}
             >
-              {foundingAvailable ? 'Become a Founding Member — ₹999/mo →' : 'Unlock Mirror →'}
+              {foundingAvailable ? 'Become a Founding Member — ₹999/mo (regular ₹2,999) →' : 'Unlock Mirror →'}
             </a>
           </div>
         )}

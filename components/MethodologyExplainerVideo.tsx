@@ -19,20 +19,42 @@
 
 import { useEffect, useState } from 'react'
 
-const VIDEO_SRC = '/videos/quorum-explainer-extended.mp4'
+const VIDEO_SRC  = '/videos/quorum-explainer-extended.mp4'
+const POSTER_SRC = '/videos/quorum-explainer-extended-poster.jpg'
+
+// R2-11: a video that exists but cannot show anything used to leave an empty black box (no poster image to fall back
+// on, and preload="none" meant nothing was drawn until Play). Now: the file must really be a video, the poster must
+// really load (otherwise the browser is asked for the first frame instead), and a playback error swaps the box for a
+// plain line pointing at the written steps below.
+type VideoState = 'checking' | 'ready' | 'missing' | 'failed'
 
 export default function MethodologyExplainerVideo() {
-  const [available, setAvailable] = useState(false)
+  const [state, setState]     = useState<VideoState>('checking')
+  const [posterOk, setPosterOk] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     fetch(VIDEO_SRC, { method: 'HEAD' })
-      .then(res => { if (!cancelled) setAvailable(res.ok) })
-      .catch(()  => { if (!cancelled) setAvailable(false) })
+      .then(res => {
+        const type = res.headers.get('content-type') ?? ''
+        if (!cancelled) setState(res.ok && type.startsWith('video/') ? 'ready' : 'missing')
+      })
+      .catch(() => { if (!cancelled) setState('missing') })
+    const img = new Image()
+    img.onload = () => { if (!cancelled) setPosterOk(true) }
+    img.src = POSTER_SRC
     return () => { cancelled = true }
   }, [])
 
-  if (!available) return null
+  if (state === 'checking' || state === 'missing') return null
+
+  if (state === 'failed') {
+    return (
+      <p style={{ fontSize: 13, color: 'var(--text-3)', lineHeight: 1.6, margin: '0 0 44px' }}>
+        The explainer video isn&rsquo;t available right now. The written steps below cover the same ground.
+      </p>
+    )
+  }
 
   return (
     <div style={{ marginBottom: 44 }}>
@@ -49,8 +71,10 @@ export default function MethodologyExplainerVideo() {
       <video
         controls
         playsInline
-        preload="none"
-        poster="/videos/quorum-explainer-extended-poster.jpg"
+        // With a working poster nothing downloads until Play; without one, load enough to draw the first frame.
+        preload={posterOk ? 'none' : 'metadata'}
+        poster={posterOk ? POSTER_SRC : undefined}
+        onError={() => setState('failed')}
         style={{
           width:        '100%',
           display:      'block',
@@ -59,7 +83,7 @@ export default function MethodologyExplainerVideo() {
           background:   '#000',
         }}
       >
-        <source src={VIDEO_SRC} type="video/mp4" />
+        <source src={VIDEO_SRC} type="video/mp4" onError={() => setState('failed')} />
         <track kind="captions" src="/videos/quorum-explainer-extended.vtt" srcLang="en" label="English" default />
       </video>
     </div>

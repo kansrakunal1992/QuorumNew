@@ -1497,7 +1497,7 @@ export default async function RecordPage({ params }: Props) {
                   />
                 </span>
               </div>
-              <Link href="/">
+              <Link href="/?q=1">
                 <button
                   className="btn-ghost"
                   style={{ padding: '10px 18px', fontSize: 13, minHeight: 44 }}

@@ -146,7 +146,7 @@ const COUNCIL_STEPS_BASE: TourStep[] = [
     body: isUnifiedSessionEnabled()
       ? 'Once you\'ve locked in your decision above, save it. It becomes a permanent entry in your judgment record — synthesis, your initial lean, Quorum\'s hypothesis, and what you actually chose. This is how your Judgment OS compounds over time. From the record page you can also download it as a formatted Decision Brief PDF.'
       : 'Once you\'ve absorbed the Council\'s analysis, save this decision. It becomes a permanent entry in your judgment record — synthesis, every advisor\'s position, and your confidence rating. This is how your Judgment OS compounds over time. From the record page you can also download it as a formatted Decision Brief PDF.',
-    preferredSide:  'bottom',
+    preferredSide:  'top',
   },
 // Unified session: drop the two steps above marked unifiedSessionSkip —
 // their targets don't exist under the flag. Done as a filter at the end
@@ -430,6 +430,9 @@ export default function SessionView({ session: initialSession, initialMessages =
   const [biasNote,            setBiasNote]            = useState<{ label: string; reasoning: string } | null>(null)
   // Sprint TOUR-1: council tour
   const [showCouncilTour,     setShowCouncilTour]     = useState(false)
+  const [saveError,           setSaveError]           = useState('')   // R2-7: replaces the browser pop-up
+  // R1-5: the tour is now an optional offer, never auto-started over the verdict.
+  const [tourOffered,         setTourOffered]         = useState(false)
   const [councilTourSteps,    setCouncilTourSteps]    = useState<TourStep[]>(COUNCIL_STEPS_BASE)
   const [contradiction,       setContradiction]       = useState<{
     id: string
@@ -821,7 +824,7 @@ export default function SessionView({ session: initialSession, initialMessages =
         if (isUnifiedSessionEnabled() && !predictionAcknowledged) {
           return
         }
-        const t = setTimeout(() => setShowCouncilTour(true), 800)
+        const t = setTimeout(() => setTourOffered(true), 800)   // R1-5: offer it; do not dim the verdict unasked
         return () => clearTimeout(t)
       }
     } catch {}
@@ -1433,6 +1436,7 @@ export default function SessionView({ session: initialSession, initialMessages =
       return
     }
     setSaving(true)
+    setSaveError('')
     try {
       const res = await fetch('/api/record', {
         method:  'POST',
@@ -1444,7 +1448,7 @@ export default function SessionView({ session: initialSession, initialMessages =
       router.push(`/record/${session.id}`)
     } catch {
       setSaving(false)
-      alert('Could not save record. Please try again.')
+      setSaveError('Couldn\u2019t save just now \u2014 nothing is lost. Tap Save record to try again.')
     }
   }
 
@@ -1796,24 +1800,7 @@ export default function SessionView({ session: initialSession, initialMessages =
               <span className="nav-tagline" style={{ margin: 0, letterSpacing: '0.04em', textTransform: 'none', color: 'inherit' }}>Reanalyze</span>
             </button>
             </div>
-            <button
-              className="btn-primary"
-              onClick={handleSaveRecord}
-              disabled={saving || councilSettling}
-              title={
-                councilSettling ? 'Council is still working — one moment.'
-                : (lockMandatory && synthesisDone && !decisionLocked)
-                  ? 'Lock in your decision and review date first — takes you there now.'
-                  : undefined
-              }
-              data-tour-id="council-save"
-            >
-              {saving
-                ? 'Saving…'
-                : councilSettling
-                ? <><span className="sv-save-full">Updating…</span><span className="sv-save-short">Updating…</span></>
-                : <><span className="sv-save-full">Save Record</span><span className="sv-save-short">Save</span></>}
-            </button>
+            {/* R2-7: one Save action only — it lives under the verdict, next to the Decision PDF note. */}
           </div>
         </nav>
 
@@ -2624,12 +2611,16 @@ export default function SessionView({ session: initialSession, initialMessages =
                       ? 'Lock in your decision and review date above first — takes you there now.'
                       : undefined
                   }
+                  data-tour-id="council-save"
                 >
-                  {saving ? 'Saving…' : councilSettling ? 'Council updating…' : 'Save to Record'}
+                  {saved ? 'Saved \u2713 Opening your record\u2026' : saving ? 'Saving…' : councilSettling ? 'Council updating…' : 'Save record'}
                 </button>
               </div>
               {/* Standalone line, not a tray flex child — so it can't change the
                   button's width/stretch behavior on the 480px column layout above. */}
+              {saveError && (
+                <p role="alert" style={{ fontSize: 12, color: 'var(--red, #c0392b)', margin: '8px 0 0', textAlign: 'right' }}>{saveError}</p>
+              )}
               <p style={{ fontSize: 11, color: 'var(--text-4)', margin: '6px 0 0', textAlign: 'right' }}>
                 {isUnifiedSessionEnabled()
                   ? 'Unlocks your Decision PDF — synthesis, prediction, and outcome'
@@ -2937,7 +2928,54 @@ export default function SessionView({ session: initialSession, initialMessages =
         )}
       </div>
 
-      {/* ── Sprint TOUR-1: First-decision council tour ────────────────── */}
+      {/* ── R1-5: optional tour offer — small, non-blocking, one tap to dismiss ─────────── */}
+      {tourOffered && !showCouncilTour && (
+        <div
+          role="region"
+          aria-label="Optional tour"
+          style={{
+            position: 'fixed', left: 12, right: 12, zIndex: 9100,
+            bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))',
+            maxWidth: 420, margin: '0 auto',
+            display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
+            padding: '10px 12px', borderRadius: 12,
+            background: 'var(--bg-card)', border: '1px solid var(--border-mid)',
+            boxShadow: '0 8px 28px rgba(0,0,0,0.35)',
+          }}
+        >
+          <span style={{ flex: 1, minWidth: 150, fontSize: 12.5, color: 'var(--text-2)', lineHeight: 1.45 }}>
+            New here? A 30-second tour of this result.
+          </span>
+          <button
+            type="button"
+            onClick={() => { setTourOffered(false); setShowCouncilTour(true) }}
+            style={{ padding: '7px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+              border: '1px solid var(--gold-dim)', background: 'rgba(201,168,76,0.12)', color: 'var(--gold)' }}
+          >
+            Take the tour
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTourOffered(false)
+              try { ;['quorum_tour.council', 'quorum_tour.record'].forEach(k => localStorage.setItem(k, 'skip')) } catch {}
+              if (authTokenSV) {
+                fetch('/api/onboarding/complete', {
+                  method:  'POST',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authTokenSV}` },
+                  body:    JSON.stringify({ tour: 'council' }),
+                }).catch(() => {})
+              }
+            }}
+            style={{ padding: '7px 10px', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit',
+              border: '1px solid var(--border-mid)', background: 'none', color: 'var(--text-3)' }}
+          >
+            No thanks
+          </button>
+        </div>
+      )}
+
+      {/* ── Sprint TOUR-1: First-decision council tour (now started by the person, from the offer above) ── */}
       {showCouncilTour && (
         <OnboardingTour
           page="council"

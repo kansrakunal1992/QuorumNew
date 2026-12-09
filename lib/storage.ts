@@ -88,6 +88,8 @@ const HERO_ROTATION_KEY = 'quorum_hero_rotation_index'
 
 export function getAndAdvanceHeroRotationIndex(): number {
   if (typeof window === 'undefined') return 0
+  // Optional personalisation: with essential cookies only nothing is written, so the first pair of cards is shown.
+  if (!hasFunctionalConsent()) return 0
   try {
     const current = parseInt(localStorage.getItem(HERO_ROTATION_KEY) ?? '0', 10) || 0
     localStorage.setItem(HERO_ROTATION_KEY, String(current + 1))

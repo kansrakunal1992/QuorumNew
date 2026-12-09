@@ -580,6 +580,11 @@ textarea::placeholder { color: var(--text-4); }
   border-color: var(--gold-dim);
   color: var(--gold);
 }
+/* R2-10: on phones the toggle is icon-only and tucked into the corner, so it no longer sits over the header links. */
+@media (max-width: 520px) {
+  .theme-toggle { top: 10px; right: 10px; padding: 8px 10px; gap: 0; }
+  .theme-toggle-label { display: none; }
+}
 
 /* ── Visitor counter ────────────────────────────────────────── */
 /* Fixed bottom-left, deliberately opposite corner from .theme-toggle

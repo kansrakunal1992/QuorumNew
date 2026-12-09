@@ -26,6 +26,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useState } from 'react'
+import { hasFunctionalConsent } from '@/lib/storage'
 
 const STORAGE_KEY = 'quorum_visitor_counted'
 
@@ -40,10 +41,13 @@ export default function VisitorCounter() {
     async function load() {
       let alreadyCounted = true
       try { alreadyCounted = localStorage.getItem(STORAGE_KEY) === '1' } catch { /* ignore */ }
+      // With essential cookies only we may not write the "already counted" flag, and without it we cannot count a
+      // browser once. So such a browser only reads the number; it is counted once the person chooses "Accept all".
+      const mayRemember = hasFunctionalConsent()
 
       try {
         const res = await fetch('/api/visitor-count', {
-          method: alreadyCounted ? 'GET' : 'POST',
+          method: (alreadyCounted || !mayRemember) ? 'GET' : 'POST',
           cache: 'no-store',
         })
         if (!res.ok) return
@@ -51,7 +55,7 @@ export default function VisitorCounter() {
         if (cancelled || typeof data.count !== 'number') return
 
         setCount(data.count)
-        if (!alreadyCounted) {
+        if (!alreadyCounted && mayRemember) {
           try { localStorage.setItem(STORAGE_KEY, '1') } catch { /* ignore */ }
         }
       } catch {
