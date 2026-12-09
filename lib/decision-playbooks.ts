@@ -153,6 +153,21 @@ function aliasMatches(a: string[], t: string[]): boolean {
   return false
 }
 
+/** Does the person's own text match at least one alias of this specific playbook? (Used to tell "still fits" from "no longer fits".) */
+export function matchesPlaybook(raw: string | null | undefined, id: string | null | undefined): boolean {
+  const text = (raw ?? '').trim()
+  if (!id || text.length < 3) return false
+  const t = tokens(text)
+  if (!t.length) return false
+  const have = new Set(t)
+  for (const al of ALIASES) {
+    if (al.playbook.id !== id) continue
+    if (!al.toks.every(w => have.has(w))) continue
+    if (aliasMatches(al.toks, t) && (al.single || al.toks.length >= 2)) return true
+  }
+  return false
+}
+
 export interface PlaybookMatch {
   playbook: Playbook
   /** Words in the longest alias that matched: the more specific, the higher. */

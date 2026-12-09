@@ -156,8 +156,8 @@ describe('4b. optional storage needs an explicit Accept all (essential only is w
     expect(st).toContain('if (!raw) return false')
     expect(st).toContain('consent?.functional === true')
   })
-  it('the visitor counter, A/B-arm flag, hero rotation and email-card flags are all behind that gate', () => {
-    expect(src('components/VisitorCounter.tsx')).toContain('hasFunctionalConsent()')
+  it('the A/B-arm flag, hero rotation and email-card flags are behind that gate (the visitor counter counts everyone once)', () => {
+    expect(src('components/VisitorCounter.tsx')).not.toContain('hasFunctionalConsent')   // counted once for everyone (listed as strictly necessary)
     expect(src('components/ChatIntake.tsx')).toContain('hasFunctionalConsent()')
     expect(src('components/EmailCaptureCard.tsx')).toContain('hasFunctionalConsent()')
     expect(src('lib/storage.ts')).toMatch(/getAndAdvanceHeroRotationIndex[\s\S]{0,260}hasFunctionalConsent\(\)/)

@@ -19,6 +19,7 @@ import { claimCheckpoint, internalSessionHeaders, releaseClaim } from '@/lib/cha
 import { createServiceClient } from '@/lib/supabase'
 import { isNaturalIntakeEnabled } from '@/lib/feature-flags'
 import { assembleSessionInput } from '@/lib/chat-intake-state'
+import { rerouteForText } from '@/lib/decision-reroute'
 import { decrypt } from '@/lib/encryption'
 import type { ChatDecisionState, ChatIntakeMessage } from '@/lib/types'
 
@@ -73,7 +74,10 @@ export async function POST(req: Request) {
       ...m, content: decrypt(m.content) ?? '',
     }))
 
-    const state = (intakeRow.decision_state as ChatDecisionState | null) ?? {}
+    const storedState = (intakeRow.decision_state as ChatDecisionState | null) ?? {}
+    // R2-1: brief the Council on what the decision NOW is. If the person's corrected wording (or the decision as stated) is a
+    // different kind of decision from the one it was filed under, move it and drop the old kind's leftover answers first.
+    const state = rerouteForText(storedState, editedDecisionText?.trim().slice(0, 600) || storedState.userEditedDecision || storedState.decisionStatement)
     // v9: the person's own rewrite of the decision is authoritative — it goes into the session context with a note
     // that it supersedes Quorum's earlier framing, and is remembered on the chat (so a retry/resume keeps it).
     const edited = editedDecisionText?.trim().slice(0, 600) || ''

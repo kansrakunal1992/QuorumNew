@@ -27,6 +27,7 @@
 
 import { baseKindLabel, segmentOfKind } from '@/lib/segment'   // v18: label the checkpoint event with the decision's topic group
 import { useEffect, useRef, useState } from 'react'
+import { rerouteForText } from '@/lib/decision-reroute'
 import type { CSSProperties, ReactNode } from 'react'
 import type { ChatDecisionState } from '@/lib/types'
 import { isUnifiedSessionEnabled, isPreTagEnabled } from '@/lib/feature-flags'
@@ -539,8 +540,10 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
 
   if (subPhase === 'reflect' || subPhase === 'editing') {
     // v8: a short, honest list of what the person actually told us (their own words / taps) — never Quorum's inference.
-    const prov      = summaryProvenance(state)
-    const readiness = councilReadiness(state)
+    // R2-1: while the person is editing the statement, the open-items list follows what they wrote (a corrected kind drops the old one's questions).
+    const viewState = subPhase === 'editing' ? rerouteForText(state, editedText) : state
+    const prov      = summaryProvenance(viewState)
+    const readiness = councilReadiness(viewState)
     const chip = (sel: boolean): CSSProperties => ({
       padding: '9px 14px', borderRadius: 999, fontSize: 14.5, lineHeight: 1.3, textAlign: 'left', cursor: 'pointer',
       border: sel ? '2px solid var(--gold)' : '1px solid var(--border-mid)',
@@ -556,7 +559,7 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
     const hasDetails = prov.youTold.length > 0 || prov.youChose.length > 0 || prov.myReading.length > 0 || people.length > 0
     const stillOpen = prov.notKnown.length > 0 && block('Still open', (
       <ul style={ul}>{prov.notKnown.map((r, i) => (
-        <li key={`n${i}`}>{r.label}{r.why === 'not_asked' ? ' \u2014 not asked; I\u2019ll flag it to the Council' : r.why === 'skipped' ? ' \u2014 you skipped this' : r.why === 'gap' ? ' \u2014 you weren\u2019t sure; I\u2019ll flag it to the Council' : ''}</li>
+        <li key={`n${i}`}>{r.label}{r.why === 'not_asked' ? ' \u2014 not asked; I\u2019ll flag it to the Council' : r.why === 'skipped' ? ' \u2014 you skipped this' : r.why === 'unknown' ? ' \u2014 you said you weren\u2019t sure' : r.why === 'unanswered' ? ' \u2014 asked, but not answered yet; I\u2019ll flag it to the Council' : r.why === 'not_covered' ? ' \u2014 we didn\u2019t get to this; I\u2019ll flag it to the Council' : ''}</li>
       ))}</ul>
     ))
     return (

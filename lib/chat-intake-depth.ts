@@ -337,7 +337,9 @@ export interface SummaryProvenance {
   youTold:  Array<{ label: string; value: string }>                    // the person's own words (typed)
   youChose: Array<{ label: string; values: string[]; addedWords: boolean }>   // tapped on cards
   myReading: string[]                                                  // Quorum's inference — provisional
-  notKnown: Array<{ label: string; why: 'unknown' | 'skipped' | 'not_asked' | 'gap' }>
+  // R2-1: four honest reasons. unknown = the person said they were not sure; skipped = they chose not to answer;
+  // unanswered = asked, no usable answer; not_covered = never asked (the chat ended first); not_asked = not material, left out on purpose.
+  notKnown: Array<{ label: string; why: 'unknown' | 'skipped' | 'not_asked' | 'unanswered' | 'not_covered' }>
 }
 
 export function summaryProvenance(s: ChatDecisionState): SummaryProvenance {
@@ -367,7 +369,7 @@ export function summaryProvenance(s: ChatDecisionState): SummaryProvenance {
   const r = councilReadiness(s)
   const seen = new Set<string>()
   const add = (k: string, why: SummaryProvenance['notKnown'][number]['why']) => { if (!seen.has(k)) { seen.add(k); out.notKnown.push({ label: label(k), why }) } }
-  r.gaps.forEach(k => add(k, 'gap'))
+  r.gaps.forEach(k => add(k, (s.askCounts?.[k] ?? 0) > 0 ? 'unanswered' : 'not_covered'))   // never say "you weren't sure" about something never asked
   ;(s.skippedSlots ?? []).forEach(k => add(k, 'skipped'))
   r.unknown.forEach(k => add(k, 'unknown'))
   r.deferred.forEach(k => add(k, 'not_asked'))

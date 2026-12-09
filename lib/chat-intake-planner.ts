@@ -94,6 +94,7 @@ const PROMPT = (inp: PlannerInput): string => {
 
 KINDS OF DECISION and their slots (* = required). Pick the one that fits in "decisionKind":
 ${slotCatalogForPrompt(state.decisionKind)}
+Telling similar kinds apart: if the person would be TAKING a salaried role or offer at a company or startup (even a lower-paid or riskier one), that is a job_offer decision. Use career_exit.freelance or a business kind only when they would be working for themselves or founding something.
 
 PRIVATE NOTE SO FAR (the app keeps it and merges what you return, so you never need to repeat it):
 ${JSON.stringify(contentView(state))}

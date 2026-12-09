@@ -34,6 +34,7 @@ import {
   outlookCovered, parkedReply, parseDependencyChoice,
 } from './chat-intake-gates'
 import { quantityChipsFor } from '@/lib/chat-intake-quantity'
+import { employmentOfferOverride, resetForKindChange } from '@/lib/decision-reroute'
 import { classifyDecision } from '@/lib/decision-taxonomy'   // deterministic read of the person's own words
 import { baseKindOf, classifyPlaybook, isPlaybookId } from '@/lib/decision-playbooks'
 import { allSelectedNote, buildCardGroup, recordCardAnswer, sanitizeCardMeta } from './chat-intake-cards'
@@ -137,6 +138,14 @@ export function mergeNotes(
         if (pb) s.decisionKind = pb.playbook.id
       }
     }
+  }
+  // R2-1: the person's own words win over a wrong label. A salaried role at a startup is a job-offer decision even if the
+  // planner filed it as going it alone; and whenever the kind changes (this guard, or the planner re-picking), everything that
+  // belonged only to the old kind's questions is dropped, so no stale founder answers, "not sure" marks or to-dos survive.
+  {
+    const override = employmentOfferOverride([opts.userText, s.decisionStatement, notes.decisionStatement], s.decisionKind)
+    if (override && override !== s.decisionKind) s.decisionKind = override
+    if (prior.decisionKind && s.decisionKind !== prior.decisionKind) s = resetForKindChange(s, prior.decisionKind)
   }
   if (notes.deadline)          s.deadline          = notes.deadline
   if (notes.decisionThreshold) s.decisionThreshold = notes.decisionThreshold

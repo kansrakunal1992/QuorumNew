@@ -36,7 +36,10 @@ export const WORK_PLAYBOOKS: PlaybookDef[] = [
       ['cushion', 'Financial cushion', 'If the startup folded in a year, could you cope?', ['Easily', 'With difficulty', 'Not really'], 'rs'],
     ],
     aliases: ['startup vs corporate', 'startup or big company', 'join a startup', 'join startup or stay', 'leave big tech for a startup', 'offer from a startup',
-      'startup equity offer', 'big tech offer vs startup', 'corporate or startup', 'early stage startup job', 'join an early stage company'] },
+      'startup equity offer', 'big tech offer vs startup', 'corporate or startup', 'early stage startup job', 'join an early stage company',
+      'startup offer', 'startup job', 'startup role', 'role at a startup', 'job at a startup', 'position at a startup', 'work at a startup', 'work for a startup',
+      'move to a startup', 'switch to a startup', 'take a startup job', 'leave my job for a startup', 'quit my job for a startup', 'lower paid startup',
+      'pay cut for a startup'] },
   { id: 'job_offer.negotiate', label: 'Negotiating an offer',
     slots: [
       ['gap', 'Gap to your target', 'How far is the offer from what you hoped for?', ['Close', 'Moderately short', 'Far short'], 'r'],

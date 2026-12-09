@@ -113,10 +113,10 @@ const STORAGE_REGISTRY = [
   },
   {
     key: 'quorum_visitor_counted',
-    category: 'Functional',
-    purpose: 'Remembers that this browser has already been counted in the public \u201cpeople already here\u201d number, so it is counted once. Not written if you choose Essential only.',
+    category: 'Strictly Necessary',
+    purpose: 'A one-time marker so this browser is counted once, and only once, in the public \u201cpeople already here\u201d number. It holds no personal information and is written whichever cookie choice you make.',
     duration: 'Until manually cleared',
-    consent: true,
+    consent: false,
   },
   {
     key: 'quorum_gate_arm_reported',

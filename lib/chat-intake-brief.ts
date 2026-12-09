@@ -478,8 +478,17 @@ export function briefContextLines(state: ChatDecisionState): string[] {
   const rows = briefRows(state)
   const known = rows.filter(r => r.status === 'known')
   if (known.length) out.push(`Key facts:\n${known.map(r => `- ${r.label}: ${r.value}`).join('\n')}`)
+  // R2-1: tell the Council the difference between "the person said they were not sure", "asked, no usable answer" and
+  // "never asked (the chat ended first)". Slots in gapSlots were closed by the chat, not by the person.
   const unknown = rows.filter(r => r.status === 'unknown')
-  if (unknown.length) out.push(`Not known yet: ${unknown.map(r => r.label).join('; ')}`)
+  const gap     = new Set(state.gapSlots ?? [])
+  const asked   = (k: string) => (state.askCounts?.[k] ?? 0) > 0
+  const unsure     = unknown.filter(r => !gap.has(r.key))
+  const unanswered = unknown.filter(r => gap.has(r.key) && asked(r.key))
+  const neverAsked = unknown.filter(r => gap.has(r.key) && !asked(r.key))
+  if (unsure.length)     out.push(`Not known yet: ${unsure.map(r => r.label).join('; ')}`)
+  if (unanswered.length) out.push(`Asked, but not answered: ${unanswered.map(r => r.label).join('; ')}`)
+  if (neverAsked.length) out.push(`Never asked (the intake ended before this came up): ${neverAsked.map(r => r.label).join('; ')}`)
   if (state.todos?.length) out.push(`To find out: ${state.todos.join('; ')}`)
   return out
 }
