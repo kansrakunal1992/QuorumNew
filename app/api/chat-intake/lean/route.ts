@@ -50,10 +50,14 @@ export async function POST(req: Request) {
   if (!chatIntakeId) {
     return NextResponse.json({ error: 'chatIntakeId is required' }, { status: 400 })
   }
-  if (!initialInstinct || !VALID_LEAN_VALUES.includes(initialInstinct as LeanValue)) {
+  // R1-4: both taps are optional, so either may be absent — but one that IS sent must be valid, and at least one is needed.
+  if (initialInstinct === undefined && optimizationPriority === undefined) {
+    return NextResponse.json({ error: 'Send initialInstinct and/or optimizationPriority' }, { status: 400 })
+  }
+  if (initialInstinct !== undefined && !VALID_LEAN_VALUES.includes(initialInstinct as LeanValue)) {
     return NextResponse.json({ error: 'initialInstinct must be one of accept | reject | unsure' }, { status: 400 })
   }
-  if (!optimizationPriority || !VALID_PRIORITY_VALUES.includes(optimizationPriority)) {
+  if (optimizationPriority !== undefined && !VALID_PRIORITY_VALUES.includes(optimizationPriority)) {
     return NextResponse.json({ error: 'optimizationPriority must be a recognized value' }, { status: 400 })
   }
 
@@ -77,11 +81,11 @@ export async function POST(req: Request) {
     ? label.trim().slice(0, MAX_LABEL_CHARS)
     : null
 
+  // Only what was sent is written. A tap the person skipped is never stored as "unsure" or a default: it stays absent.
   const next: ChatDecisionState = {
     ...prior,
-    chosenLean:           initialInstinct as LeanValue,
-    chosenLeanLabel:      initialInstinct === 'unsure' ? null : cleanLabel,
-    optimizationPriority,
+    ...(initialInstinct !== undefined ? { chosenLean: initialInstinct as LeanValue, chosenLeanLabel: initialInstinct === 'unsure' ? null : cleanLabel } : {}),
+    ...(optimizationPriority !== undefined ? { optimizationPriority } : {}),
   }
 
   const { error: writeErr } = await supabase

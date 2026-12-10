@@ -35,7 +35,7 @@ import { createClient } from '@/lib/supabase'
 import { getAuthHeaders } from '@/lib/auth-headers'      // Phase 0: send the token on checkpoint
 import { pushSessionId } from '@/lib/storage'            // Phase 0: "I'm done" sessions must reach local history
 import { track } from '@/lib/track'                      // Phase 0: first-party events
-import { buildLeanChoices, matchSavedLean, PRIORITIES } from '@/lib/chat-intake-lean'   // v9: lean + priority live on this screen
+import { buildLeanChoices, matchSavedLean, prioritiesFor } from '@/lib/chat-intake-lean'   // v9: lean + priority live on this screen
 import type { LeanChoice } from '@/lib/chat-intake-lean'
 import { INTAKE_FLOW_VERSION, councilReadiness, fullAnswerFor, readinessLine, summaryProvenance } from '@/lib/chat-intake-depth'
 import { suggestPriority } from '@/lib/chat-intake-priority'              // v11: a one-tap-fewer suggestion for "what matters most"
@@ -76,7 +76,8 @@ interface PredictionView {
 // 'unavailable' = this session can't have a prediction (unified flag off, or an older in-flight chat).
 type PredictionStatus = 'idle' | 'loading' | 'ready' | 'failed' | 'unavailable'
 
-const LEAN_HINT = 'Pick where you\u2019re leaning and what matters most first \u2014 both are saved before the Council speaks, so nothing it says can sway them.'
+// R1-4: both taps are optional. Said once, beside the questions, so nobody wonders why they are being asked.
+const LEAN_EXPLAINER = 'Both are optional. If you answer, they\u2019re saved before the Council speaks, so afterwards you can see whether it changed your mind. Skip them if you\u2019d rather not say.'
 
 const cardStyle: CSSProperties = {
   background: 'var(--bg-card)',
@@ -142,7 +143,6 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
   // instead of racing the session page's own request — two concurrent first calls would each make their own answer.
   const predictionInFlight = useRef<Promise<void> | null>(null)
 
-  const canConfirm = !unified || (!!leanPick && !!priorityPick)
 
   // Needed so the "I'm done" prediction call can attribute the session to a signed-in user.
   useEffect(() => {
@@ -171,7 +171,7 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
         const savedPriority = s.optimizationPriority ?? null
         setPriorityPick(savedPriority)
         if (!savedPriority) {
-          const suggested = suggestPriority(((d.messages ?? []) as { role: string; content: string }[]).filter(m => m.role === 'user').map(m => m.content))
+          const suggested = suggestPriority(((d.messages ?? []) as { role: string; content: string }[]).filter(m => m.role === 'user').map(m => m.content), s.decisionKind)
           if (suggested) { setPriorityPick(suggested); setPrioritySuggested(suggested) }
         }
         setSubPhase('reflect')
@@ -250,15 +250,14 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
   async function ensureSession(overrideText?: string): Promise<string | null> {
     if (sessionIdRef.current) return sessionIdRef.current   // already created: a retry must not re-save the lean on a closed chat
 
-    if (unified && leanPick && priorityPick) {
+    if (unified && (leanPick || priorityPick)) {
       const res = await fetch('/api/chat-intake/lean', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chatIntakeId,
-          initialInstinct:      leanPick.value,
-          optimizationPriority: priorityPick,
-          label:                leanPick.isUnsure ? null : leanPick.fullLabel,
+          ...(leanPick ? { initialInstinct: leanPick.value, label: leanPick.isUnsure ? null : leanPick.fullLabel } : {}),
+          ...(priorityPick ? { optimizationPriority: priorityPick } : {}),
         }),
       })
       if (!res.ok) throw new Error('lean save failed')
@@ -325,6 +324,7 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
       check_shown:      qs.some(isCouncilCritical),                 // v10: was the one-question check put in front of the person?
       auto_recorded:    Object.keys(autoConfirmed(qs)).length,      // v10: chat-covered answers recorded without a screen
       lean_saved:       !!leanPick,
+      priority_saved:   !!priorityPick,   // R1-4: either can now be skipped, so each is reported on its own
       priority_source:  !prioritySuggested ? 'chosen' : priorityPick !== prioritySuggested ? 'changed' : priorityTouched.current ? 'chosen' : 'suggested',   // v11
     }, { sessionId: sid })
     setLaunchMode('convene')
@@ -399,7 +399,6 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
   // Convene would do), then shows the outreach card above a Convene button.
   async function handleOutreach() {
     if (confirmInFlight.current) return
-    if (!sessionIdRef.current && !canConfirm) { setLaunchError(LEAN_HINT); return }
     confirmInFlight.current = true
     const override = subPhase === 'editing' ? editedText : undefined
     setLaunchError(null)
@@ -421,7 +420,6 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
 
   async function handleImDone() {
     if (confirmInFlight.current) return
-    if (!sessionIdRef.current && !canConfirm) { setLaunchError(LEAN_HINT); return }
     confirmInFlight.current = true
     const override = subPhase === 'editing' ? editedText : undefined
     setLaunchError(null)
@@ -628,7 +626,7 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
           {unified && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '4px 0' }}>
               <div role="group" aria-labelledby="lean-q">
-                <div id="lean-q" style={{ fontSize: 14.5, fontWeight: 500, color: 'var(--text-1)', marginBottom: 8 }}>Where are you leaning?</div>
+                <div id="lean-q" style={{ fontSize: 14.5, fontWeight: 500, color: 'var(--text-1)', marginBottom: 8 }}>Where are you leaning? <span style={{ fontWeight: 400, color: 'var(--text-4)' }}>(optional)</span></div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {buildLeanChoices(state.options).map((c, i) => {
                     const sel = leanPick?.fullLabel === c.fullLabel
@@ -637,7 +635,7 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
                     const open = clipped && (leanOpen[i] ?? sel)
                     return (
                       <span key={`${i}-${c.fullLabel}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-                        <button type="button" title={c.fullLabel} aria-pressed={sel} onClick={() => setLeanPick(c)} style={chip(sel)}>{open ? c.fullLabel : c.label}</button>
+                        <button type="button" title={c.fullLabel} aria-pressed={sel} onClick={() => setLeanPick(sel ? null : c)} style={chip(sel)}>{open ? c.fullLabel : c.label}</button>
                         {clipped && (
                           <button type="button" aria-expanded={open} aria-label={open ? 'Show shorter wording' : 'Show full wording'}
                             onClick={() => setLeanOpen(o => ({ ...o, [i]: !open }))}
@@ -649,27 +647,26 @@ export default function DecisionCheckpoint({ chatIntakeId, onBackToChat, onSessi
                 </div>
               </div>
               <div role="group" aria-labelledby="prio-q">
-                <div id="prio-q" style={{ fontSize: 14.5, fontWeight: 500, color: 'var(--text-1)', marginBottom: 8 }}>What matters most here?</div>
+                <div id="prio-q" style={{ fontSize: 14.5, fontWeight: 500, color: 'var(--text-1)', marginBottom: 8 }}>What matters most here? <span style={{ fontWeight: 400, color: 'var(--text-4)' }}>(optional)</span></div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {PRIORITIES.map(pr => (
+                  {prioritiesFor(state.decisionKind).map(pr => (
                     <button key={pr.value} type="button" aria-pressed={priorityPick === pr.value}
-                      onClick={() => { priorityTouched.current = true; setPriorityPick(pr.value) }} style={chip(priorityPick === pr.value)}>{pr.label}</button>
+                      onClick={() => { priorityTouched.current = true; setPriorityPick(priorityPick === pr.value ? null : pr.value) }} style={chip(priorityPick === pr.value)}>{pr.label}</button>
                   ))}
                 </div>
+                <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 8, lineHeight: 1.5 }}>{LEAN_EXPLAINER}</div>
                 {prioritySuggested && priorityPick === prioritySuggested && !priorityTouched.current && (
-                  <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 6 }}>Suggested from what you told me {'\u2014'} tap another to change it.</div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-3)', marginTop: 6 }}>Suggested from what you told me {'\u2014'} tap another to change it, or tap it again to clear it.</div>
                 )}
               </div>
             </div>
           )}
           {launchError && <div role="alert" style={{ fontSize: 13.5, color: 'var(--text-1)' }}>{launchError}</div>}
-          {/* v10: Convene is the one primary action on this screen. Where you lean and what matters most stay
-              required: the session page will not start without them, so asking here avoids a second, blocking screen. */}
+          {/* v10: Convene is the one primary action on this screen. R1-4: it is always live — where you lean and what
+              matters most are optional, and a skipped one is stored as unanswered (never as "not sure yet"). */}
           <button
-            style={{ ...primaryBtn, ...(canConfirm ? {} : { background: 'var(--border-dim)', color: 'var(--text-4)', cursor: 'default' }) }}
-            aria-disabled={!canConfirm}
+            style={primaryBtn}
             onClick={() => {
-              if (!canConfirm) { setLaunchError(LEAN_HINT); return }
               const edited = subPhase === 'editing' && editedText.trim() !== (state.decisionStatement ?? '').trim()
               track('intake_summary_action', { chat_intake_id: chatIntakeId, flow_version: state.flowVersion ?? null, action: 'confirm', edited })
               if (subPhase === 'editing') handleConvene(editedText)

@@ -91,6 +91,15 @@ export type TrackEventName =
   | 'payment_failed'
   | 'checkout_dismissed'
   | 'record_viewed'
+  // R1-7: the two missing funnel steps (verdict on screen with its timing; the save click, and whether the save worked),
+  // plus the optional-tour offer. Counts, timings and booleans only.
+  | 'verdict_shown'              // the verdict finished on the session page. ms_to_verdict = page load -> verdict (live runs only), live = it streamed in front of the person
+  | 'record_save_clicked'        // the one Save record button was tapped
+  | 'record_saved'               // the save succeeded (the record page opens next)
+  | 'record_save_failed'         // the save did not go through (the inline message is shown)
+  | 'tour_offer_shown'           // the optional Council tour was offered
+  | 'tour_offer_accepted'
+  | 'tour_offer_dismissed'
   | 'outcome_recorded'
   // round 4 (Nov 2026): landing screen. props: placement = landing
   | 'intro_video_opened'          // the person tapped "Watch the intro" (the video itself is not tracked further)

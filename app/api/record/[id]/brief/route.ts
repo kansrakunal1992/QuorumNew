@@ -1359,6 +1359,7 @@ async function buildPdf(
     const PRIORITY_LABEL: Record<string, string> = {
       career_growth: 'Career growth', security: 'Security', money: 'Money',
       time_freedom: 'Time / freedom', family: 'Family', other: 'Something else',
+      revenue: 'Revenue', customer_retention: 'Customer retention', execution_risk: 'Execution risk',
     }
 
     // Same eyebrow-label + accent-box pattern as THE DECISION block above,

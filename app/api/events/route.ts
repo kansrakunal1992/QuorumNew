@@ -65,6 +65,14 @@ const ALLOWED_EVENTS = new Set([
   'intake_checkpoint_error',
   'council_launch_requested',
   'council_execution_started',
+  // R1-7: verdict timing, save funnel, optional tour
+  'verdict_shown',
+  'record_save_clicked',
+  'record_saved',
+  'record_save_failed',
+  'tour_offer_shown',
+  'tour_offer_accepted',
+  'tour_offer_dismissed',
   'intake_summary_feedback',
   // v10 — shortened journey (additive)
   'council_specificity_feedback',

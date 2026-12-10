@@ -136,6 +136,8 @@ export interface Session {
   // or with the flag off. Fetched automatically since app/session/[id]/page.tsx
   // uses select('*'); typed here so SessionView can read them without a cast.
   initial_instinct?:               'accept' | 'reject' | 'unsure' | null
+  // R1-4: true when the person chose not to say where they were leaning, so the session page does not block on it.
+  instinct_skipped?:               boolean | null
   optimization_priority?:          string | null
   quorum_predicted_choice?:        string | null
   quorum_prediction_reasoning?:    string | null

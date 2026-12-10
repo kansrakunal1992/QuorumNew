@@ -14,7 +14,7 @@
 //     "you changed your mind" — it stays a manual choice);
 //   • returns only a value from PRIORITIES (lib/chat-intake-lean.ts), or null.
 
-import { PRIORITIES } from '@/lib/chat-intake-lean'
+import { PRIORITIES, prioritiesFor } from '@/lib/chat-intake-lean'
 
 type Value = 'career_growth' | 'security' | 'money' | 'time_freedom' | 'family'
 
@@ -26,17 +26,27 @@ const SIGNALS: Record<Value, RegExp> = {
   family:       /\b(family|kids?|child|children|wife|husband|spouse|partner|parents?|mother|father|mom|dad|baby|pregnan\w+)\b/gi,
 }
 
+// R1-3: the same evidence rules, for the business list (revenue / customer retention / execution risk).
+type BizValue = 'revenue' | 'customer_retention' | 'execution_risk'
+const BUSINESS_SIGNALS: Record<BizValue, RegExp> = {
+  revenue:            /(\b(revenue|sales|margins?|profit\w*|mrr|arr|pricing|prices?|conversion|upsell|monetis\w+|monetiz\w+|top.?line|income|cash ?flow)\b|[%$\u20B9\u00A3\u20AC])/gi,
+  customer_retention: /\b(retention|churn\w*|renew\w*|loyal\w*|existing customers?|customers? (?:leave|leaving|stay|staying|complain\w*|upset|trust)|complaints?|goodwill|relationships?)\b/gi,
+  execution_risk:     /\b(risk\w*|execut\w+|capacity|bandwidth|operations?|operational|deliver\w*|overstretch\w*|stretched|deadlines?|resourc\w+|hire|hiring|team|complex\w*|can'?t handle)\b/gi,
+}
+
 export const MIN_HITS = 2
 export const MIN_LEAD = 2
 
 /** The most evident priority in what the person said, or null when it is not clear. */
-export function suggestPriority(userWords: string[] | null | undefined): string | null {
+export function suggestPriority(userWords: string[] | null | undefined, kind?: string | null): string | null {
   const text = (userWords ?? []).join(' \n ')
   if (!text.trim()) return null
-  const scored = (Object.keys(SIGNALS) as Value[])
-    .map(v => ({ v, n: (text.match(SIGNALS[v]) ?? []).length }))
+  const business = prioritiesFor(kind) !== PRIORITIES
+  const signals: Record<string, RegExp> = business ? BUSINESS_SIGNALS : SIGNALS
+  const scored = Object.keys(signals)
+    .map(v => ({ v, n: (text.match(signals[v]) ?? []).length }))
     .sort((a, b) => b.n - a.n)
   const [top, next] = scored
   if (top.n < MIN_HITS || top.n - (next?.n ?? 0) < MIN_LEAD) return null
-  return PRIORITIES.some(p => p.value === top.v) ? top.v : null
+  return prioritiesFor(kind).some(p => p.value === top.v) ? top.v : null
 }

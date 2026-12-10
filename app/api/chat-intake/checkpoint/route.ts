@@ -148,12 +148,34 @@ export async function POST(req: Request) {
     // can start the instant the person confirms — it needs both set
     // (app/api/persona/predict/route.ts returns 409 otherwise). Both or
     // neither: a half-set pair would just trip that 409 later.
+    // R1-4: either tap may have been skipped. Whatever the person gave is copied; what they skipped stays NULL (unanswered).
+    // The prediction still needs both (it returns 409 otherwise), so it simply is not started when one is missing.
     const sessionPatch: Record<string, unknown> = { session_depth: 'checkpoint' }
-    if (state.chosenLean && state.optimizationPriority) {
-      sessionPatch.initial_instinct      = state.chosenLean
-      sessionPatch.optimization_priority = state.optimizationPriority
-    }
+    if (state.chosenLean)            sessionPatch.initial_instinct      = state.chosenLean
+    // R1-3: the three business-only priorities are written separately, after the main patch, so a database that has not yet
+    // run supabase/sprint_business_priorities_v1.sql cannot reject (and lose) the whole patch. If it does reject the value, the
+    // session keeps the closest valid one ('other') rather than nothing.
+    const CORE_PRIORITIES = ['career_growth', 'security', 'money', 'time_freedom', 'family', 'other']
+    const priority = state.optimizationPriority ?? null
+    const priorityIsCore = !!priority && CORE_PRIORITIES.includes(priority)
+    if (priority && priorityIsCore) sessionPatch.optimization_priority = priority
     await supabase.from('sessions').update(sessionPatch).eq('id', sessionId)
+    if (priority && !priorityIsCore) {
+      const { error: prioErr } = await supabase.from('sessions').update({ optimization_priority: priority }).eq('id', sessionId)
+      if (prioErr) {
+        console.warn('[ChatIntake Checkpoint] business priority not accepted (run sprint_business_priorities_v1.sql); saving "other":', prioErr.message)
+        await supabase.from('sessions').update({ optimization_priority: 'other' }).eq('id', sessionId)
+      }
+    }
+    // No lean given: tell the session page not to put its blocking "where are you leaning?" screen in front of the verdict.
+    // Separate write on purpose: if supabase/sprint_instinct_skipped_v1.sql has not been run yet, only this flag fails — the
+    // session above is untouched, and the page behaves exactly as before (it asks, as it always has).
+    if (!state.chosenLean) {
+      try {
+        const { error: skipErr } = await supabase.from('sessions').update({ instinct_skipped: true }).eq('id', sessionId)
+        if (skipErr) console.warn('[ChatIntake Checkpoint] instinct_skipped not saved (run sprint_instinct_skipped_v1.sql):', skipErr.message)
+      } catch (e) { console.warn('[ChatIntake Checkpoint] instinct_skipped write failed:', e) }
+    }
 
     await supabase
       .from('chat_intakes')

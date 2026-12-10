@@ -356,7 +356,7 @@ export default function SessionView({ session: initialSession, initialMessages =
   // whenever the migration has run and this session already locked them;
   // a page refresh now correctly skips straight past the gate instead of
   // re-asking (previously local-state-only — see prior delivery's README).
-  const [instinctLocked,   setInstinctLocked]   = useState(!isUnifiedSessionEnabled() || !!initialSession.initial_instinct)
+  const [instinctLocked,   setInstinctLocked]   = useState(!isUnifiedSessionEnabled() || !!initialSession.initial_instinct || !!initialSession.instinct_skipped)   // R1-4: a deliberate skip also passes
   const [lockedPriority,   setLockedPriority]   = useState<string | null>(initialSession.optimization_priority ?? null)
   const [lockedInstinct,   setLockedInstinct]   = useState<'accept' | 'reject' | 'unsure' | null>(initialSession.initial_instinct ?? null)
   // v12: the exact option they tapped as their first lean (saved by the confirm screen in the session's context). Null when
@@ -433,6 +433,11 @@ export default function SessionView({ session: initialSession, initialMessages =
   const [saveError,           setSaveError]           = useState('')   // R2-7: replaces the browser pop-up
   // R1-5: the tour is now an optional offer, never auto-started over the verdict.
   const [tourOffered,         setTourOffered]         = useState(false)
+  // R1-7: verdict timing. The clock starts when this page loads (Convene -> session page), and the time is only reported
+  // for a run that streamed in front of the person (a reload of a finished session reports live:false and no timing).
+  const pageLoadedAtRef      = useRef<number>(Date.now())
+  const synthStreamedLiveRef = useRef(false)
+  const verdictTrackedRef    = useRef(false)
   const [councilTourSteps,    setCouncilTourSteps]    = useState<TourStep[]>(COUNCIL_STEPS_BASE)
   const [contradiction,       setContradiction]       = useState<{
     id: string
@@ -824,7 +829,7 @@ export default function SessionView({ session: initialSession, initialMessages =
         if (isUnifiedSessionEnabled() && !predictionAcknowledged) {
           return
         }
-        const t = setTimeout(() => setTourOffered(true), 800)   // R1-5: offer it; do not dim the verdict unasked
+        const t = setTimeout(() => { setTourOffered(true); track('tour_offer_shown', {}, { sessionId: session.id }) }, 800)   // R1-5: offer it; do not dim the verdict unasked
         return () => clearTimeout(t)
       }
     } catch {}
@@ -1437,6 +1442,7 @@ export default function SessionView({ session: initialSession, initialMessages =
     }
     setSaving(true)
     setSaveError('')
+    track('record_save_clicked', {}, { sessionId: session.id })
     try {
       const res = await fetch('/api/record', {
         method:  'POST',
@@ -1445,8 +1451,10 @@ export default function SessionView({ session: initialSession, initialMessages =
       })
       if (!res.ok) throw new Error()
       setSaved(true)
+      track('record_saved', {}, { sessionId: session.id })
       router.push(`/record/${session.id}`)
     } catch {
+      track('record_save_failed', {}, { sessionId: session.id })
       setSaving(false)
       setSaveError('Couldn\u2019t save just now \u2014 nothing is lost. Tap Save record to try again.')
     }
@@ -2027,7 +2035,7 @@ export default function SessionView({ session: initialSession, initialMessages =
                   before the Council had said anything, where it read as a verdict competing with the Council (and
                   with no history it was at its weakest). They first see it after they decide, in PredictionReveal
                   ("Quorum guessed X"), on the record page and in Mirror. */}
-              {isUnifiedSessionEnabled() && examinerSubmitted && (
+              {isUnifiedSessionEnabled() && examinerSubmitted && !!lockedInstinct && !!lockedPriority && (   // R1-4: no lean or no priority = nothing to predict against
                 <QuorumPrediction
                   hidden
                   sessionId={session.id}
@@ -2106,8 +2114,13 @@ export default function SessionView({ session: initialSession, initialMessages =
                   unresolvedCriticalQs={unresolvedCriticalQs}
                   onOverrideReadiness={handleOverrideReadiness}
                   unresolvedImportantCount={unresolvedImportantCount}
-                  onSynthesisStart={() => setSynthesisStreaming(true)}
+                  onSynthesisStart={() => { synthStreamedLiveRef.current = true; setSynthesisStreaming(true) }}
                   onSynthesisComplete={() => {
+                    if (!verdictTrackedRef.current) {
+                      verdictTrackedRef.current = true
+                      const live = synthStreamedLiveRef.current
+                      track('verdict_shown', live ? { live: true, ms_to_verdict: Date.now() - pageLoadedAtRef.current } : { live: false }, { sessionId: session.id })
+                    }
                     setSynthesisStreaming(false)
                     setSynthesisDone(true)
                     setSynthesisCompletedAt(new Date())  // S1-06: timestamp for badge
@@ -2948,7 +2961,7 @@ export default function SessionView({ session: initialSession, initialMessages =
           </span>
           <button
             type="button"
-            onClick={() => { setTourOffered(false); setShowCouncilTour(true) }}
+            onClick={() => { track('tour_offer_accepted', {}, { sessionId: session.id }); setTourOffered(false); setShowCouncilTour(true) }}
             style={{ padding: '7px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
               border: '1px solid var(--gold-dim)', background: 'rgba(201,168,76,0.12)', color: 'var(--gold)' }}
           >
@@ -2957,6 +2970,7 @@ export default function SessionView({ session: initialSession, initialMessages =
           <button
             type="button"
             onClick={() => {
+              track('tour_offer_dismissed', {}, { sessionId: session.id })
               setTourOffered(false)
               try { ;['quorum_tour.council', 'quorum_tour.record'].forEach(k => localStorage.setItem(k, 'skip')) } catch {}
               if (authTokenSV) {

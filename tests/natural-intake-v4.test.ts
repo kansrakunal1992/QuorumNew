@@ -112,14 +112,18 @@ describe('preserveChipFields', () => {
 })
 
 describe('priorities', () => {
-  it('stay in lockstep with the values the instinct route accepts', () => {
-    // app/api/session/[id]/instinct/route.ts hard-codes this list; if either
-    // side changes, a chip could save a value the session route rejects.
-    expect([...VALID_PRIORITY_VALUES].sort()).toEqual(
+  it('the original six stay in lockstep with the values the instinct route accepts', () => {
+    // app/api/session/[id]/instinct/route.ts hard-codes the six; the general chips (PRIORITIES) must stay exactly those.
+    expect([...PRIORITIES.map(p => p.value)].sort()).toEqual(
       ['career_growth', 'family', 'money', 'other', 'security', 'time_freedom'].sort(),
     )
     expect(PRIORITIES.length).toBe(6)
     expect(priorityLabel('time_freedom')).toBe('Time / freedom')
+  })
+  it('R1-3: the chat route also accepts the three business-only values, and nothing else is added', () => {
+    expect([...VALID_PRIORITY_VALUES].sort()).toEqual(
+      ['career_growth', 'customer_retention', 'execution_risk', 'family', 'money', 'other', 'revenue', 'security', 'time_freedom'].sort(),
+    )
   })
 })
 

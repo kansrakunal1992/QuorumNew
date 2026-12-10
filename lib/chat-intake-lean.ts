@@ -11,14 +11,15 @@
 // pull in lib/ai-client.ts's server-only guard — same rule, same reason as
 // lib/chat-intake-context.ts.
 //
-// The stored contract is unchanged: sessions.initial_instinct is still only
-// ever 'accept' | 'reject' | 'unsure', and optimization_priority is still one
-// of the six values app/api/session/[id]/instinct/route.ts already accepts.
+// The stored contract: sessions.initial_instinct is still only ever 'accept' | 'reject' | 'unsure'. optimization_priority is
+// one of the six original values, or (R1-3, business decisions only) revenue | customer_retention | execution_risk — the
+// extra three need supabase/sprint_business_priorities_v1.sql to be accepted by the database.
 // What's new is that the chip the person tapped keeps its exact option label
 // (chosenLeanLabel), so the prediction can reason about "Switch to Y" instead
 // of an ambiguous "accept".
 
 import type { ChatDecisionOption, ChatDecisionState } from '@/lib/types'
+import { segmentOfKind } from '@/lib/segment'
 
 export type LeanValue = 'accept' | 'reject' | 'unsure'
 
@@ -41,15 +42,29 @@ export const PRIORITIES: { value: string; label: string }[] = [
   { value: 'other',         label: 'Something else' },
 ]
 
+// R1-3: a business decision (business / team / product) is not well served by "Career growth, Security, Family". It gets its
+// own short list, saved as extra values alongside the original six (additive: nothing already stored changes meaning).
+export const BUSINESS_PRIORITIES: { value: string; label: string }[] = [
+  { value: 'revenue',            label: 'Revenue' },
+  { value: 'customer_retention', label: 'Customer retention' },
+  { value: 'execution_risk',     label: 'Execution risk' },
+  { value: 'other',              label: 'Something else' },
+]
+
+/** The "What matters most here?" choices for this kind of decision. Everything that is not a business decision keeps the original six. */
+export function prioritiesFor(kind: string | null | undefined): { value: string; label: string }[] {
+  return segmentOfKind(kind) === 'founder_business' ? BUSINESS_PRIORITIES : PRIORITIES
+}
+
 export const VALID_LEAN_VALUES: readonly LeanValue[] = ['accept', 'reject', 'unsure']
-export const VALID_PRIORITY_VALUES: readonly string[] = PRIORITIES.map(p => p.value)
+export const VALID_PRIORITY_VALUES: readonly string[] = [...new Set([...PRIORITIES, ...BUSINESS_PRIORITIES].map(p => p.value))]
 
 export const UNSURE_LABEL = 'Not sure yet'
 const MAX_OPTION_CHIPS = 4
 const MAX_LABEL_CHARS  = 52
 
 export function priorityLabel(value: string | null | undefined): string {
-  return PRIORITIES.find(p => p.value === value)?.label ?? (value ?? '')
+  return [...PRIORITIES, ...BUSINESS_PRIORITIES].find(p => p.value === value)?.label ?? (value ?? '')
 }
 
 function clip(label: string): string {

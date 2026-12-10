@@ -135,9 +135,10 @@ describe('wiring guards — what v10 removed or moved must stay that way', () =>
     expect(cp).not.toContain('intake_summary_feedback')           // "did this capture it?" moved after the Council
   })
 
-  it('lean + priority stay required: the session page refuses to start without them', () => {
-    expect(cp).toContain('const canConfirm = !unified || (!!leanPick && !!priorityPick)')
+  it('lean + priority are optional (R1-4): Convene is always live, and the blocking screen only shows when nothing was asked', () => {
+    expect(cp).not.toContain('canConfirm')
     expect(sv).toContain('isUnifiedSessionEnabled() && !instinctLocked')
+    expect(sv).toContain('!!initialSession.instinct_skipped')
   })
 
   it('a retry never re-saves the lean on an already-closed chat', () => {
