@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 // Reads the current theme synchronously from localStorage (same key the
 // inline anti-flash script uses). Falls back to the DOM attribute so that
 // both SSR and CSR paths agree. The final fallback below should always match
-// the SSR default in app/layout.tsx (data-theme="light") — kept as a literal
+// the SSR default in app/layout.tsx (data-theme="dark"; dark is the default since Dec 2026) — kept as a literal
 // here (not read from a shared constant) same as before, just flipped.
 function getPersistedTheme(): 'dark' | 'light' {
   try {
@@ -17,7 +17,7 @@ function getPersistedTheme(): 'dark' | 'light' {
     const attr = document.documentElement.getAttribute('data-theme')
     if (attr === 'light' || attr === 'dark') return attr
   }
-  return 'light'
+  return 'dark'
 }
 
 export default function ThemeToggle() {

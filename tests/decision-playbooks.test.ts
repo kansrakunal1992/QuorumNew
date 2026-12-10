@@ -250,9 +250,11 @@ describe('mergeNotes: recognising the situation', () => {
     const s = mergeNotes({} as ChatDecisionState, { decisionKind: 'housing', facts: { what: 'selling' } } as never, { userText: 'Should I sell my flat?' })
     expect(s.decisionKind).toBe('housing')
   })
-  it('never overrides a situation the planner chose, nor a different type it chose', () => {
+  it('never overrides a situation the planner chose inside the right family; a different family is audited against the words', () => {
     expect(mergeNotes({} as ChatDecisionState, { decisionKind: 'housing.rent_vs_buy' } as never, { userText: 'Should I sell my flat?' }).decisionKind).toBe('housing.rent_vs_buy')
-    expect(mergeNotes({} as ChatDecisionState, { decisionKind: 'money' } as never, { userText: 'Should I sell my flat?' }).decisionKind).toBe('money')
+    // Dec 2026: a different TYPE the planner chose is no longer untouchable when the words give it no support (see decision-kind-audit).
+    expect(mergeNotes({} as ChatDecisionState, { decisionKind: 'money' } as never, { userText: 'Should I sell my flat?' }).decisionKind).toBe('housing.sell')
+    expect(mergeNotes({} as ChatDecisionState, { decisionKind: 'money' } as never, { userText: 'Should I take the stairs or the lift?' }).decisionKind).toBe('money')
   })
   it('stays on the broad type when no situation clearly fits', () => {
     expect(mergeNotes({} as ChatDecisionState, { decisionKind: 'housing' } as never, { userText: 'Something about my home situation' }).decisionKind).toBe('housing')

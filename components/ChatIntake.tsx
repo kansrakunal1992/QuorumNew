@@ -710,6 +710,7 @@ export default function ChatIntake({
       <div style={{ position: 'relative' }}>
       <textarea
         ref={inputRef}
+        data-intro-target
         value={input}
         onChange={e => setInput(e.target.value)}
         onKeyDown={e => {

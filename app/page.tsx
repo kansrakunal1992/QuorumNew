@@ -17,7 +17,8 @@
 import type { Metadata } from 'next'
 import HomeClient from './HomeClient'
 import NaturalIntakeClient from './NaturalIntakeClient'
-import { isNaturalIntakeEnabled } from '@/lib/feature-flags'
+import FirstVisitIntro from '@/components/FirstVisitIntro'
+import { isFirstVisitIntroEnabled, isNaturalIntakeEnabled } from '@/lib/feature-flags'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://your-domain-here.com'
 
@@ -49,8 +50,13 @@ export default function Page() {
   // Natural Intake v1: a user only ever sees one of these two, decided
   // server-side before anything renders — never both, never a flash of one
   // then the other. HomeClient is not modified by this addition.
-  if (isNaturalIntakeEnabled()) {
-    return <NaturalIntakeClient />
-  }
-  return <HomeClient />
+  // Dec 2026: the first-visit brand introduction sits ABOVE whichever home page renders (a fixed overlay; the page underneath is
+  // already rendered and unchanged). Hidden unless the pre-paint script in app/layout.tsx marks the visitor as new.
+  const home = isNaturalIntakeEnabled() ? <NaturalIntakeClient /> : <HomeClient />
+  return (
+    <>
+      {isFirstVisitIntroEnabled() && <FirstVisitIntro />}
+      {home}
+    </>
+  )
 }

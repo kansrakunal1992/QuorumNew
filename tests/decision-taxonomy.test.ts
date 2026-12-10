@@ -64,9 +64,17 @@ describe('mergeNotes uses the classifier only as a fallback', () => {
     const s = mergeNotes({} as ChatDecisionState, noKind, { userText: 'Should I buy the house now or keep looking?' })
     expect(s.decisionKind).toBe('housing.buy')   // the specific situation inside the housing type
   })
-  it('NEVER overrides a kind the planner already chose', () => {
-    const s = mergeNotes({} as ChatDecisionState, { decisionKind: 'money' } as never, { userText: 'Should I buy the house now?' })
-    expect(s.decisionKind).toBe('money')
+  // Dec 2026 — DELIBERATE CHANGE. This used to read "NEVER overrides a kind the planner already chose" and asserted that a planner
+  // pick of `money` for "Should I buy the house now?" was final. That principle is the root cause of two live misfilings (a support
+  // team moved to a contractor filed as "Moving to another city"; a salaried startup role filed under a different family on
+  // some runs): a wrong pick was as final as a right one. New contract (lib/decision-kind-audit.ts, tests/decision-kind-audit.test.ts):
+  // the planner proposes; the words overrule it only when they point clearly elsewhere AND give its pick no support at all.
+  it('overrules a planner pick only when the words point elsewhere and give the pick no support', () => {
+    expect(mergeNotes({} as ChatDecisionState, { decisionKind: 'money' } as never, { userText: 'Should I buy the house now?' }).decisionKind).toBe('housing.buy')
+    // support exists (a loan is a money word) -> the planner's pick stands
+    expect(mergeNotes({} as ChatDecisionState, { decisionKind: 'money' } as never, { userText: 'Should I pay off my home loan early or invest?' }).decisionKind?.split('.')[0]).toBe('money')
+    // the words are silent -> the planner's pick stands
+    expect(mergeNotes({} as ChatDecisionState, { decisionKind: 'money' } as never, { userText: 'Should I take the stairs or the lift?' }).decisionKind).toBe('money')
   })
   it('never overrides a kind that was already set on an earlier turn', () => {
     const s = mergeNotes({ decisionKind: 'career_exit' } as ChatDecisionState, noKind, { userText: 'Should I buy the house now?' })

@@ -269,3 +269,13 @@ export function isFounderFrontDoorEnabled(): boolean {
   const v = process.env.NEXT_PUBLIC_FOUNDER_FRONT_DOOR
   return v !== 'off' && v !== 'false'
 }
+
+/**
+ * Dec 2026. The first-visit brand introduction (components/FirstVisitIntro.tsx): a ~7 second full-screen film that plays once for a
+ * brand-new visitor, then dissolves to the product screen. On by default. NEXT_PUBLIC_FIRST_VISIT_INTRO=off removes the overlay and
+ * its pre-paint script entirely. Build-time (NEXT_PUBLIC_): needs a fresh build.
+ */
+export function isFirstVisitIntroEnabled(): boolean {
+  const v = process.env.NEXT_PUBLIC_FIRST_VISIT_INTRO
+  return v !== 'off' && v !== 'false'
+}

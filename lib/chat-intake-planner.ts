@@ -95,6 +95,7 @@ const PROMPT = (inp: PlannerInput): string => {
 KINDS OF DECISION and their slots (* = required). Pick the one that fits in "decisionKind":
 ${slotCatalogForPrompt(state.decisionKind)}
 Telling similar kinds apart: if the person would be TAKING a salaried role or offer at a company or startup (even a lower-paid or riskier one), that is a job_offer decision. Use career_exit.freelance or a business kind only when they would be working for themselves or founding something.
+Moving or relocation means the PERSON changing where they live. Moving a team, a function or a piece of work to a contractor, vendor or another site is a team decision (team.outsource), never a relocation. If nothing in the list fits, return "other" rather than the nearest-sounding kind: a wrong kind asks the wrong questions.
 
 PRIVATE NOTE SO FAR (the app keeps it and merges what you return, so you never need to repeat it):
 ${JSON.stringify(contentView(state))}

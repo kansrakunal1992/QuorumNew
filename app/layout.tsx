@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import './globals.css'
-import { isUnifiedSessionEnabled } from '@/lib/feature-flags'
+import { isFirstVisitIntroEnabled, isUnifiedSessionEnabled } from '@/lib/feature-flags'
 import ThemeToggle from '@/components/ThemeToggle'
+import { INTRO_ELIGIBILITY_SCRIPT } from '@/lib/first-visit-intro'
 import CookieConsent from '@/components/CookieConsent'
 import AppFooter from '@/components/AppFooter'
 import UpdateBanner from '@/components/UpdateBanner'
@@ -88,7 +89,7 @@ export default function RootLayout({
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://your-domain-here.com'
 
   return (
-    <html lang="en" data-theme="light" data-unified-session={isUnifiedSessionEnabled() ? 'true' : undefined} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" data-unified-session={isUnifiedSessionEnabled() ? 'true' : undefined} suppressHydrationWarning>
       <head>
         {/* ── Prevent theme flash ── */}
         <script
@@ -105,6 +106,12 @@ export default function RootLayout({
             `,
           }}
         />
+
+        {/* ── First-visit introduction ──
+            Marks a brand-new visitor on <html data-intro="1"> before first paint so the overlay (in the server HTML, hidden by default)
+            shows with no flash of the product underneath. Same rules as lib/first-visit-intro.ts decideIntro; tested to agree. Off with
+            NEXT_PUBLIC_FIRST_VISIT_INTRO=off. ── */}
+        {isFirstVisitIntroEnabled() && <script dangerouslySetInnerHTML={{ __html: INTRO_ELIGIBILITY_SCRIPT }} />}
 
         {/* ── Magic-link rescue ──
             If Supabase ever sends a person to a page other than /auth/callback (Site URL fallback, stale Redirect URL

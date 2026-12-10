@@ -103,6 +103,10 @@ export type TrackEventName =
   | 'outcome_recorded'
   // round 4 (Nov 2026): landing screen. props: placement = landing
   | 'intro_video_opened'          // the person tapped "Watch the intro" (the video itself is not tracked further)
+  // Dec 2026: the first-visit brand introduction (components/FirstVisitIntro.tsx). viewport, ms_watched and via only.
+  | 'intro_started'
+  | 'intro_skipped'               // ms_watched, via = click | key | tap
+  | 'intro_completed'             // ms_watched
 
 export type TrackProps = Record<string, string | number | boolean | null>
 

@@ -37,6 +37,7 @@ import { quantityChipsFor } from '@/lib/chat-intake-quantity'
 import { employmentOfferOverride, resetForKindChange } from '@/lib/decision-reroute'
 import { classifyDecision } from '@/lib/decision-taxonomy'   // deterministic read of the person's own words
 import { baseKindOf, classifyPlaybook, isPlaybookId } from '@/lib/decision-playbooks'
+import { auditKind } from '@/lib/decision-kind-audit'
 import { allSelectedNote, buildCardGroup, recordCardAnswer, sanitizeCardMeta } from './chat-intake-cards'
 import { criticalOpen, duplicatesKnown, effectiveStakes, finalizeForCouncil, gapIsOpen, isSmartFriendGap } from './chat-intake-depth'
 import type { SmartFriendGap } from './chat-intake-depth'
@@ -119,6 +120,20 @@ export function mergeNotes(
     // planner restating the broad kind. A genuinely different kind, or another playbook, still wins.
     const keepsPlaybook = isPlaybookId(s.decisionKind) && !isPlaybookId(notes.decisionKind) && baseKindOf(s.decisionKind) === notes.decisionKind
     if (!keepsPlaybook) s.decisionKind = notes.decisionKind
+  }
+  // Dec 2026: the planner PROPOSES a kind; the person's words can overrule it (lib/decision-kind-audit.ts). Before this, a pick was
+  // final: the phrase library was fenced to the planner's own family, so a wrong family could never be caught, and because the
+  // planner is sampled the same sentence could land in different families on different runs.
+  //   - veto: a structural contradiction ("move our support team..." is not a relocation) applies on every turn;
+  //   - cross-family: the words clearly point at another family and give the planner's none -> the words win. Only while nothing
+  //     has been answered AND the kind just changed (set or flipped by the planner this turn), so answers given are never orphaned
+  //     and a kind that earlier turns settled is not reopened by every later short reply.
+  {
+    const nothingAnsweredYet = Object.keys(s.facts ?? {}).length === 0 && Object.keys(notes.facts ?? {}).length === 0
+    const justChanged        = s.decisionKind !== prior.decisionKind
+    const audit = auditKind(s.decisionKind, [notes.decisionStatement || s.decisionStatement, opts.userText], { allowCrossFamily: nothingAnsweredYet && justChanged })
+    if (audit.changed && audit.reason !== 'filled') s.decisionKind = audit.kind
+    else if (audit.changed && audit.reason === 'filled' && s.decisionKind === 'other' && justChanged) s.decisionKind = audit.kind
   }
   // Nov 2026: recognise the situation from the person's own words (lib/decision-taxonomy.ts + lib/decision-playbooks.ts).
   //   - no kind at all (planner down, slow or unusable): take a deterministic first read instead of the generic `other`;

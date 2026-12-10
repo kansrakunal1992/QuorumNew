@@ -29,6 +29,8 @@ const INTAKE_EVENTS = new Set([
   'decision_locked', 'commit_deferred', 'desk_viewed', 'desk_card_clicked', 'nav_clicked', 'front_door_section_opened',
   // v16: Mirror overview. Counts and fixed labels only.
   'mirror_overview_viewed', 'mirror_insight_expanded',
+  // Dec 2026: first-visit introduction. viewport, ms_watched and via only.
+  'intro_started', 'intro_skipped', 'intro_completed',
   // v17: "something we didn't ask". Counts and the flow cohort only.
   'left_out_shown', 'left_out_submitted', 'left_out_dismissed', 'mirror_insight_dismissed', 'mirror_preview_viewed',
 ])
@@ -61,6 +63,8 @@ const ALLOWED_KEYS = new Set([
   'decision_kind', 'segment',
   // R1-7 / R1-4: time from page load to the finished verdict, whether it streamed live, and whether the priority was given
   'ms_to_verdict', 'live', 'priority_saved',
+  // Dec 2026: first-visit introduction (milliseconds the film was watched)
+  'ms_watched',
 ])
 const CONTEXT_KEY_SET: ReadonlySet<string> = new Set(CONTEXT_KEYS)
 

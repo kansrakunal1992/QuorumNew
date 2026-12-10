@@ -76,6 +76,10 @@ const RULES: Rule[] = [
       new RegExp(`\\b(?:hire|hiring|fire|firing|lay ?off|laying off|promote|promoting|demote|demoting|replace|replacing|onboard\\w*)\\b.{0,40}\\b${WORK_ROLE}\\b`, 'i'),
       new RegExp(`\\b${WORK_ROLE}\\b.{0,40}\\b(?:underperform\\w*|not performing|not delivering|missing deadlines|keeps? missing|poor performance|performance (?:issue|problem|review)|toxic|disruptive|resign\\w*|poach\\w*)\\b`, 'i'),
       /\b(?:let (?:him|her|them|someone|\w+) go|let go of|on a pip|\bpip\b|performance improvement plan|reorg\w*|restructur\w+ (?:the |my |our )?(?:\w+ )?(?:team|org|department|company)|lay ?offs?|laying off)\b/i,
+      // Handing a function to outsiders. Added after a live test filed "move our support team to a contractor in the Philippines"
+      // under "Moving to another city": nothing in the menu described this, so the nearest-sounding word won.
+      /\b(?:outsourc\w*|offshor\w*|nearshor\w*|subcontract\w*|contract(?:ing)? out|in-?house (?:or|vs\.?|versus) (?:outsourc\w*|external|a vendor|an agency|contractors?))\b/i,
+      /\b(?:move|moving|shift|shifting|hand(?:ing)? (?:over)?|transfer\w*|replac\w+)\b.{0,50}\b(?:to|with|by) (?:a |an |the )?(?:contractors?|vendors?|agency|agencies|bpo|third[- ]party|freelancers?|outsourc\w+|external (?:team|provider|partner))\b/i,
     ],
     weak: [/\b(?:my team|direct reports?|headcount|hiring plan|org chart)\b/i],
   },
@@ -169,13 +173,23 @@ export interface KindGuess {
   score: number
 }
 
+const normalise = (raw: string | null | undefined): string => (raw ?? '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
+
+/** Every rule's score for this text (0 = no signal). The audit uses it to ask "does the wording support THIS kind?". */
+export function scoreKinds(raw: string | null | undefined): Partial<Record<DecisionKind, number>> {
+  const text = normalise(raw)
+  const out: Partial<Record<DecisionKind, number>> = {}
+  if (text.length < 8) return out
+  for (const rule of RULES) out[rule.kind] = count(rule.strong, text) * 3 + count(rule.weak, text)
+  return out
+}
+
 /** Scores every rule against the text. Highest wins; ties go to the earlier (more specific) rule. Null when nothing clears the bar. */
 export function classifyDecisionText(raw: string | null | undefined): KindGuess | null {
-  const text = (raw ?? '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim()
-  if (text.length < 8) return null
+  const scores = scoreKinds(raw)
   let best: KindGuess | null = null
   for (const rule of RULES) {
-    const score = count(rule.strong, text) * 3 + count(rule.weak, text)
+    const score = scores[rule.kind] ?? 0
     if (score >= SCORE_THRESHOLD && (!best || score > best.score)) best = { kind: rule.kind, score }
   }
   return best

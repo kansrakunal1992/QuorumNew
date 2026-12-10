@@ -121,7 +121,9 @@ export function stem(word: string): string {
 }
 
 export function tokens(text: string): string[] {
-  return text.toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, ' ').split(' ')
+  // "in-house" / "in house" is one word (an adjective), not a preposition + a building: without this, "build in house or use a vendor"
+  // matched the housing alias "build a house".
+  return text.toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/\bin[- ]house\b/g, 'inhouse').replace(/[^a-z0-9]+/g, ' ').split(' ')
     .filter(w => w && !FILLER.has(w)).map(stem)
 }
 

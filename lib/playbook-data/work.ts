@@ -118,6 +118,17 @@ export const WORK_PLAYBOOKS: PlaybookDef[] = [
     ],
     aliases: ['hire an engineer', 'hire a developer', 'hire a designer', 'hire a cto', 'first hire', 'hire a manager', 'hire a salesperson', 'hire an assistant', 'hire or outsource',
       'hire junior or senior', 'hire full time or contractor', 'hire a head of sales', 'build a team', 'hire an intern', 'which candidate to hire', 'choose between candidates'] },
+  { id: 'team.outsource', label: 'Outsourcing or offshoring work',
+    slots: [
+      ['work_scope', 'The work', 'What work would be handed to an outside team?', ['Customer support', 'Engineering', 'Operations', 'Back office'], 'rm'],
+      ['staff_effect', 'People affected', 'What happens to the people who do this work today?', ['Moved to other roles', 'Laid off', 'Some stay', 'Not decided'], 'rs'],
+      ['quality_risk', 'What could go wrong', 'If the handover goes badly, who feels it first: customers, the team, or you?', ['Customers', 'The remaining team', 'Me'], 'r'],
+      ['bring_back', 'Getting out', 'If it does not work, how hard would it be to bring the work back in-house?', ['Easy', 'Costly', 'Hardly possible'], 'r'],
+    ],
+    aliases: ['outsource customer support', 'outsource support', 'outsource the team', 'outsource operations', 'outsource my back office', 'offshore the team', 'offshore support',
+      'offshore customer service', 'offshore engineering', 'move work offshore', 'move support to a contractor', 'move the team to contractors', 'replace the team with contractors',
+      'replace employees with contractors', 'move support to a bpo', 'hand over to a vendor', 'in house or outsourced', 'in house vs outsourced', 'convert employees to contractors',
+      'subcontract the work', 'contract out the work', 'use an agency instead of staff', 'nearshore the team', 'outsource payroll'] },
   { id: 'team.promote', label: 'Promoting someone',
     slots: [
       ['readiness', 'Their readiness', 'Are they already doing parts of the next role?', ['Yes', 'Some of it', 'Not yet'], 'r'],

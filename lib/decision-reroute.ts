@@ -16,6 +16,7 @@
 import type { ChatDecisionState, DecisionKind } from '@/lib/types'
 import { baseKindOf, classifyPlaybook, isPlaybookId, matchesPlaybook } from '@/lib/decision-playbooks'
 import { slotsFor } from '@/lib/chat-intake-brief'
+import { auditKind, SELF_EMPLOYMENT } from '@/lib/decision-kind-audit'
 
 export const STARTUP_JOB_KIND = 'job_offer.startup_vs_corporate' as const
 
@@ -23,12 +24,10 @@ export const STARTUP_JOB_KIND = 'job_offer.startup_vs_corporate' as const
 const EMPLOYMENT_AT_STARTUP = new RegExp(
   [
     '\\b(?:take|taking|accept|accepting|join|joining|move to|moving to|switch to|switching to|go to|going to|work (?:at|for))\\b[^.?!\\n]{0,40}\\b(?:start-?up)\\b',
-    '\\b(?:role|job|position|offer|employee|employment|salary|pay|paid)\\b[^.?!\\n]{0,30}\\b(?:at|with|from|in|for)\\b[^.?!\\n]{0,15}\\b(?:start-?up)\\b',
+    // {0,40}, not {0,15}: "role at an early-stage startup" has 16 characters between the preposition and "startup" and used to slip through.
+    '\\b(?:role|job|position|offer|employee|employment|salary|pay|paid)\\b[^.?!\\n]{0,30}\\b(?:at|with|from|in|for)\\b[^.?!\\n]{0,40}\\b(?:start-?up)\\b',
     '\\b(?:start-?up)\\b[^.?!\\n]{0,25}\\b(?:offer|role|job|position)\\b',
   ].join('|'), 'i')
-
-// Working for yourself or founding something: any of these means the person is NOT describing a job at a startup.
-const SELF_EMPLOYMENT = /\b(?:freelanc\w*|consult(?:ing|ant)\b|self[- ]?employ\w*|my own\b|for myself|on my own|co-?found\w*|found(?:ing)? (?:a|my|our)\b|launch(?:ing)? (?:a|my|our)\b|go(?:ing)? solo|bootstrap\w*|start(?:ing)? (?:my|a|an|our)(?: own)? (?:company|start-?up|business|firm|agency)|quit (?:to|and) (?:start|build|run))/i
 
 // Kinds that the guard may move away from: founding / self-employment. A job-offer or toxic-job kind chosen by the
 // planner is left alone — the guard exists for the "startup job filed as going it alone" mix-up, not as a general override.
@@ -91,6 +90,11 @@ export function rerouteForText(state: ChatDecisionState, text: string | null | u
   if (!words) return state
   const current = state.decisionKind ?? null
   let target: DecisionKind | null = employmentOfferOverride([words], current)
+  if (!target && current) {
+    // The corrected sentence is the person's own word on it: apply the same audit the planner's pick gets (veto + cross-family).
+    const audit = auditKind(current, [words], { allowCrossFamily: true })
+    if (audit.changed && audit.kind && audit.kind !== 'other') target = audit.kind
+  }
   if (!target && isPlaybookId(current)) {
     const best = classifyPlaybook(words)
     if (best && best.playbook.id !== current && !matchesPlaybook(words, current) && baseKindOf(best.playbook.id) !== null) {
