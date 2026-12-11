@@ -93,6 +93,7 @@ const ALLOWED_EVENTS = new Set([
   'intro_video_opened',
   // Dec 2026: first-visit brand introduction
   'intro_started', 'intro_skipped', 'intro_completed',
+  'starter_cycled',
 ])
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

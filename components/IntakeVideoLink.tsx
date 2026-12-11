@@ -33,9 +33,11 @@ const LABEL = '\u25B6 Watch the intro'
 interface Props {
   /** How many decisions this device already has. At INTRO_VIDEO_HIDE_AT_DECISIONS or more the link is not shown. */
   decisionCount?: number
+  /** The "·" after the link, for a row where another item follows. False when the link stands alone (the disagree front door). */
+  separator?: boolean
 }
 
-export default function IntakeVideoLink({ decisionCount = 0 }: Props) {
+export default function IntakeVideoLink({ decisionCount = 0, separator = true }: Props) {
   const hidden = decisionCount >= INTRO_VIDEO_HIDE_AT_DECISIONS
   const [available, setAvailable] = useState(false)
   const [open, setOpen] = useState(false)
@@ -70,7 +72,7 @@ export default function IntakeVideoLink({ decisionCount = 0 }: Props) {
       >
         {LABEL}
       </button>
-      <span aria-hidden="true">·</span>
+      {separator && <span aria-hidden="true">·</span>}
 
       {open && typeof document !== 'undefined' && createPortal(
         <div

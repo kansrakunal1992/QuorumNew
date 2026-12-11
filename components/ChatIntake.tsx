@@ -51,9 +51,11 @@ import {
   ENOUGH_LABEL,
   UNKNOWN_CHIP_LABEL, UNKNOWN_REPLY_TEXT, PLAYBACK_YES, scoreRichness,
 } from '@/lib/chat-intake-brief'
-import { isUnifiedSessionEnabled, isWatchlistEnabled, isDeskEnabled, isFrontDoorV15Enabled, isFounderFrontDoorEnabled } from '@/lib/feature-flags'
+import { isUnifiedSessionEnabled, isWatchlistEnabled, isDeskEnabled, isFrontDoorV15Enabled, isDisagreeFrontDoorEnabled, isFounderFrontDoorEnabled } from '@/lib/feature-flags'
 import { DeskTop, DeskBody } from '@/components/DecisionDesk'     // v15 Phase 2: the recurring home for people with decisions
 import FrontDoorExplainer from '@/components/FrontDoorExplainer'  // v15 Phase 3: first-visit "what happens" + example + compounding
+import FrontDoorStarter from '@/components/FrontDoorStarter'      // Dec 2026: the disagree front door's one on-ramp
+import { DISAGREE_COPY } from '@/lib/front-door-copy'
 import FounderStarters from '@/components/FounderStarters'          // v18: six founder decisions, one tap each
 import type { FounderStarter } from '@/lib/founder-starters'
 import { buildDesk } from '@/lib/desk'
@@ -186,6 +188,7 @@ export default function ChatIntake({
   const submissionsRef = useRef(0)                       // user submissions (messages + card steps), for effort reporting
   const tapsRef        = useRef(0)                       // individual card taps / special buttons
   const [faqOpen, setFaqOpen]   = useState(false)
+  const [guidedOpen, setGuidedOpen] = useState(false)       // disagree front door: the guided category pills, behind one link
   const [examplesOpen, setExamplesOpen] = useState(false)   // landing: starter chips live behind "See examples"
   const inputRef  = useRef<HTMLTextAreaElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -239,7 +242,8 @@ export default function ChatIntake({
   const deskPending = deskOn && !started && !historyLoaded && historySessions.length === 0 && localDecisionCount > 0
   const deskModel   = useMemo(() => buildDesk(historySessions), [historySessions])
   const frontDoorV15 = isFrontDoorV15Enabled()
-  const founderFrontDoor = isFounderFrontDoorEnabled()   // v18: lead with consequential business decisions (the box still takes anything)
+  const disagreeDoor = isDisagreeFrontDoorEnabled()   // Dec 2026: "Tell us what you've already decided. We'll argue the other side." (off = the v18 screen, unchanged)
+const founderFrontDoor = isFounderFrontDoorEnabled()   // v18: lead with consequential business decisions (the box still takes anything)
   useEffect(() => {
     if (!gateArm) return
     try {
@@ -283,6 +287,18 @@ export default function ChatIntake({
   function handleFounderStarter(st: FounderStarter) {
     track('starter_picked', { placement: 'founder_starter', example: st.id, position: 'below' })
     void send(st.text, undefined, { playbook: st.playbook })
+  }
+
+  // Dec 2026, the disagree front door: the ONE rotating example above the fold. Same as a founder starter (the sentence is the first
+  // message, plus its playbook), tagged differently so these starts can be told apart from the old six rows.
+  function handleFrontDoorStarter(st: FounderStarter) {
+    track('starter_picked', { placement: 'front_door_line', example: st.id, position: 'above' })
+    void send(st.text, undefined, { playbook: st.playbook })
+  }
+  // The guided link opens the one-tap category pills (guided mode, one small question at a time). Nothing is sent by opening it.
+  function toggleGuided() {
+    if (!guidedOpen) track('starter_opened', { placement: 'guided_link' })
+    setGuidedOpen(o => !o)
   }
 
   // Voice: the transcript arrives as the whole dictation so far, not as new words, so it REPLACES the dictated part
@@ -720,6 +736,7 @@ export default function ChatIntake({
           transitioning ? 'Tap your answers above…'
           : started ? (quick?.chips.length ? 'Or type your own answer…' : 'Type here…')
           : walkthrough ? 'In a sentence — what\'s the decision?'
+          : disagreeDoor ? DISAGREE_COPY.placeholder
           : 'Tell me what you\'re trying to decide… a rough version is fine'
         }
         rows={started ? 1 : 3}
@@ -727,12 +744,20 @@ export default function ChatIntake({
         style={{
           width: '100%', resize: 'none', maxHeight: started ? 120 : 168,
           padding: '11px 14px',
+          paddingRight: !started && disagreeDoor ? 56 : undefined,   // room for the mic inside the box (disagree front door)
           borderRadius: 14, border: '1px solid var(--border-mid)',
           background: 'var(--bg-inset)', color: 'var(--text-1)',
           fontSize: 16, fontFamily: 'var(--font-body)',
           opacity: transitioning ? 0.6 : 1,
         }}
       />
+      {/* Disagree front door: the mic lives INSIDE the box (the labelled "Or speak your decision" row is gone), so the box, the mic
+          and the button are one object and the screen has one primary action. Same component, same handlers. */}
+      {!started && disagreeDoor && (
+        <div style={{ position: 'absolute', right: 6, bottom: 6 }}>
+          <VoiceInput compact onStart={handleVoiceStart} onTranscript={handleVoiceTranscript} />
+        </div>
+      )}
       </div>
       {/* v11: a short, vague first message means more follow-up questions. A one-line nudge — shown only while typing,
           only before the first send, and only when the message is still sparse — invites the options and the deadline
@@ -759,12 +784,12 @@ export default function ChatIntake({
             fontWeight: 600, fontSize: 15, cursor: input.trim() && !transitioning ? 'pointer' : 'default',
           }}
         >
-          {started ? 'Send' : 'Help me decide →'}
+          {started ? 'Send' : disagreeDoor ? DISAGREE_COPY.button : 'Help me decide →'}
         </button>
       </div>
       {/* Landing voice: a labelled row ("Or speak your decision") under the button instead of an unlabelled icon in the box's
           corner. On a phone, saying it is often easier than typing it. In the thread the compact icon stays beside Send. */}
-      {!started && <VoiceInput onStart={handleVoiceStart} onTranscript={handleVoiceTranscript} />}
+      {!disagreeDoor && <>{!started && <VoiceInput onStart={handleVoiceStart} onTranscript={handleVoiceTranscript} />}</>}
       {/* Item 6 plan, Phase 1 — the classic home page's live bias detector
           (app/HomeClient.tsx) had no equivalent here at all. Same
           component, same two props, wired to this screen's own input
@@ -1132,6 +1157,22 @@ export default function ChatIntake({
               <div aria-busy="true" style={{ minHeight: 120, display: 'flex', alignItems: 'center' }}>
                 <p style={{ fontSize: 13, color: 'var(--text-4)', margin: 0 }}>Opening your desk…</p>
               </div>
+            ) : disagreeDoor ? (
+              /* Dec 2026: the disagree front door. The first five seconds should say this will disagree with you, not that it is helpful.
+                 Copy lives in lib/front-door-copy.ts and obeys the same locks as the screens before it: no price, sign-up or timing
+                 claim, nothing that says Quorum knows the person, and no "six advisors" in the sub-line. */
+              <div>
+                <h1 style={{
+                  fontFamily: 'var(--font-display)', fontWeight: 400,
+                  fontSize: 'clamp(24px, 6vw, 32px)', lineHeight: 1.28,
+                  color: 'var(--text-1)', margin: '0 0 10px', maxWidth: 440, textWrap: 'balance',   // no one-word last line
+                }}>
+                  {DISAGREE_COPY.headline}
+                </h1>
+                <p style={{ fontSize: 14, color: 'var(--text-3)', lineHeight: 1.5, margin: '0 auto', maxWidth: 410 }}>
+                  {DISAGREE_COPY.sub}
+                </p>
+              </div>
             ) : founderFrontDoor ? (
               /* v18: the first-visit message is consequential business decisions, sold as a repeatable review, not as advisors. The
                  product is not narrowed: the box takes anything, every category remains, and the last sentence says so. */
@@ -1219,6 +1260,10 @@ export default function ChatIntake({
             {/* Round 4 (Nov 2026): the four example sentences are gone. The one-tap pills sit here, under the button (and under
                 the voice row, which lives inside the form), so the box stays the first thing on the screen. They are the one
                 fallback for "I can't put it into words". NEXT_PUBLIC_QUICK_START_POSITION=above puts them back out in front. */}
+            {/* The earlier first-visit blocks (v18 founder rows, category pills, video + More examples, examples panel, explainer) are
+                unchanged and still render when NEXT_PUBLIC_DISAGREE_FRONT_DOOR=off. */}
+            {!disagreeDoor && (
+            <>
             {/* v18: six founder decisions first-visit only; a returning visitor's home is the Desk. */}
             {!gated && founderFrontDoor && !deskActive && !deskPending && (
               <div style={{ width: '100%', maxWidth: 440, marginTop: 4 }}>
@@ -1268,6 +1313,37 @@ export default function ChatIntake({
 
             {/* v15 Phase 3: first visit only -- what happens, an example result, how it builds. Below the box on purpose. */}
             {(frontDoorV15 || founderFrontDoor) && !deskActive && !deskPending && <FrontDoorExplainer />}
+            </>
+            )}
+            {/* SOURCE ORDER: these blocks sit after the v18 blocks only because several tests pin the first occurrence of the older blocks.
+                On screen the order is box -> privacy line -> the blocks below, because the v18 region renders nothing when this door is on. */}
+            {/* Dec 2026, the disagree front door. Above the fold, in this order: the box (above) -> the privacy line (above) -> ONE rotating
+                example + the guided link -> the "Watch the intro" link -> "See an example result" and "How it builds as you use it",
+                both collapsed. The social-proof pill is the site-wide VisitorCounter (app/layout.tsx), unchanged. Cut from this screen:
+                the six founder rows, the six category pills (one tap away behind the guided link), "More examples" and its panel. */}
+            {!gated && disagreeDoor && !deskActive && !deskPending && (
+              <div style={{ width: '100%', maxWidth: 440, marginTop: 4 }}>
+                <FrontDoorStarter onPick={handleFrontDoorStarter} onToggleGuided={toggleGuided} guidedOpen={guidedOpen} disabled={sending} />
+                {guidedOpen && (
+                  <div style={{ marginTop: 10 }}>
+                    <IntakeQuickStarts
+                      onPick={handleQuickStart}
+                      disabled={sending}
+                      heading={DISAGREE_COPY.guidedHeading}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+            {!gated && disagreeDoor && !deskActive && !deskPending && (
+              <div style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                <div style={{ fontSize: 12.5, color: 'var(--text-3)', lineHeight: 1.5 }}>
+                  <IntakeVideoLink decisionCount={localDecisionCount} separator={false} />
+                </div>
+                <FrontDoorExplainer part="disclosures" />
+              </div>
+            )}
+
           </div>
 
           {/* v15 Phase 2: the rest of the Desk (undecided, unexamined, waiting, one honest cross-decision line, record stage). */}
@@ -1386,6 +1462,9 @@ export default function ChatIntake({
             width: '100%', maxWidth: 440, marginTop: 28,
             paddingBottom: 'calc(52px + env(safe-area-inset-bottom, 0px))',
           }}>
+            {!deskActive && !deskPending && disagreeDoor && (
+              <div style={{ marginBottom: 12 }}><FrontDoorExplainer part="steps" /></div>
+            )}
             {!deskActive && <MeetTheCouncil />}
           </div>
         </div>

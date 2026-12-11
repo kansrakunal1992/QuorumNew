@@ -162,20 +162,26 @@ function SampleResult({ content }: { content: SampleContent }) {
   )
 }
 
-export default function FrontDoorExplainer() {
+/**
+ * part = 'all' (default; the v15 / v18 first screen, unchanged) | 'disclosures' (the two collapsed rows: an example result, how it
+ * builds) | 'steps' (the always-open "How a review works" card). The disagree front door shows the disclosures above the fold and
+ * the steps card lower down, next to the Council.
+ */
+export default function FrontDoorExplainer({ part = 'all' }: { part?: 'all' | 'disclosures' | 'steps' }) {
   const founder = isFounderFrontDoorEnabled()
   const steps   = founder ? FOUNDER_STEPS : STEPS
   return (
     <section aria-label="What happens when you bring a decision" style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
-      <div style={{ ...card, padding: '16px 16px 6px' }}>
+      {part !== 'disclosures' && <div style={{ ...card, padding: '16px 16px 6px' }}>
         <p style={{ fontSize: 12.5, color: 'var(--text-3)', margin: '0 0 6px' }}>{founder ? 'How a review works' : 'When you bring a decision'}</p>
         {steps.map((s, i) => (
           <p key={s.lead} style={{ margin: 0, padding: '10px 0', borderTop: i === 0 ? 'none' : '1px solid var(--border-dim)', fontSize: 13.5, lineHeight: 1.55, color: 'var(--text-2)' }}>
             <strong style={{ color: 'var(--text-1)', fontWeight: 600 }}>{s.lead}</strong> {s.text}
           </p>
         ))}
-      </div>
+      </div>}
 
+      {part !== 'steps' && <>
       <Disclosure label="See an example result" section="example">
         <SampleResult content={founder ? SAMPLE_FOUNDER : SAMPLE_LEGACY} />
       </Disclosure>
@@ -193,6 +199,7 @@ export default function FrontDoorExplainer() {
           </p>
         </div>
       </Disclosure>
+      </>}
     </section>
   )
 }

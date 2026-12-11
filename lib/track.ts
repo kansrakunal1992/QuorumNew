@@ -104,6 +104,7 @@ export type TrackEventName =
   // round 4 (Nov 2026): landing screen. props: placement = landing
   | 'intro_video_opened'          // the person tapped "Watch the intro" (the video itself is not tracked further)
   // Dec 2026: the first-visit brand introduction (components/FirstVisitIntro.tsx). viewport, ms_watched and via only.
+  | 'starter_cycled'               // Dec 2026: the rotating example on the front door was refreshed (position = the index it left)
   | 'intro_started'
   | 'intro_skipped'               // ms_watched, via = click | key | tap
   | 'intro_completed'             // ms_watched

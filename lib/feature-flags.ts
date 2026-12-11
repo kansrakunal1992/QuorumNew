@@ -279,3 +279,14 @@ export function isFirstVisitIntroEnabled(): boolean {
   const v = process.env.NEXT_PUBLIC_FIRST_VISIT_INTRO
   return v !== 'off' && v !== 'false'
 }
+
+/**
+ * Dec 2026. The "disagree" front door: the first-visit screen leads with "Tell us what you've already decided. We'll argue the other
+ * side.", one primary action, one rotating example plus a guided link, and (by decision) the social-proof pill, the intro-video
+ * link and the two collapsed disclosures above the fold. NEXT_PUBLIC_DISAGREE_FRONT_DOOR=off|false restores the v18 founder front
+ * door exactly (which itself still has its own NEXT_PUBLIC_FOUNDER_FRONT_DOOR switch). Build-time (NEXT_PUBLIC_): needs a fresh build.
+ */
+export function isDisagreeFrontDoorEnabled(): boolean {
+  const v = process.env.NEXT_PUBLIC_DISAGREE_FRONT_DOOR
+  return v !== 'off' && v !== 'false'
+}
