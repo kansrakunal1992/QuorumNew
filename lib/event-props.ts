@@ -16,6 +16,8 @@ const INTAKE_EVENTS = new Set([
   'intake_summary_shown', 'intake_summary_action', 'intake_summary_feedback', 'intake_reflection_shown',
   'intake_step_shown', 'intake_checkpoint_error', 'council_launch_requested', 'council_execution_started',
   'council_specificity_feedback',
+  // R1-7: the website's anonymous visit / click counts. A page name and a button name only.
+  'site_view', 'site_cta_click',
   // R1-7: verdict timing, save funnel, optional tour. Timings and booleans only.
   'verdict_shown', 'record_save_clicked', 'record_saved', 'record_save_failed', 'tour_offer_shown', 'tour_offer_accepted', 'tour_offer_dismissed',
   // v14: cookie banner outcome, errors, sign-in-before-Council gate, payment funnel, record + outcome, guest orders.
@@ -65,6 +67,8 @@ const ALLOWED_KEYS = new Set([
   'ms_to_verdict', 'live', 'priority_saved',
   // Dec 2026: first-visit introduction (milliseconds the film was watched)
   'ms_watched',
+  // R1-7: website beacon (which page, which button)
+  'page', 'cta', 'target',
 ])
 const CONTEXT_KEY_SET: ReadonlySet<string> = new Set(CONTEXT_KEYS)
 

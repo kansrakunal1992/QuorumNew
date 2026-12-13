@@ -153,7 +153,7 @@ describe('4. the cookie banner: Essential only (default) or Accept all', () => {
 describe('4b. optional storage needs an explicit Accept all (essential only is what applies by default)', () => {
   it('functional consent is true only when the saved choice says so; no saved choice means false', () => {
     const st = src('lib/storage.ts')
-    expect(st).toContain('if (!raw) return false')
+    expect(st).toContain('if (!shared) return false')   // no local choice and no shared choice from the website = essential only
     expect(st).toContain('consent?.functional === true')
   })
   it('the A/B-arm flag, hero rotation and email-card flags are behind that gate (the visitor counter counts everyone once)', () => {

@@ -17,6 +17,8 @@ import { createClient, createServiceClient } from '@/lib/supabase'
 import { checkLimit, getClientIP, LIMITS } from '@/lib/rate-limit'
 
 const ALLOWED_EVENTS = new Set([
+  // R1-7: the marketing website's anonymous visit and click counts (no id, no cookie; see the website's beacon)
+  'site_view', 'site_cta_click',
   'landing_view',
   'decision_started',
   'decision_prefill_loaded',   // Nov 2026: prepopulated decision link loaded into the chat box

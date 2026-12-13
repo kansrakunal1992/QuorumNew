@@ -1,3 +1,4 @@
+import { readConsentCookie } from '@/lib/consent-cookie'
 // Client-side session ID persistence
 // Stores up to 100 most recent session IDs in localStorage
 // Used to show decision history on the home page without requiring auth
@@ -21,7 +22,13 @@ export function hasFunctionalConsent(): boolean {
   if (typeof window === 'undefined') return false
   try {
     const raw = localStorage.getItem(CONSENT_KEY)
-    if (!raw) return false
+    if (!raw) {
+      // R1-1: a choice made on the website (same parent domain) counts here too, so nobody is asked twice.
+      const shared = readConsentCookie()
+      if (!shared) return false
+      try { localStorage.setItem(CONSENT_KEY, JSON.stringify(shared)) } catch { /* still honoured below */ }
+      return shared.functional === true
+    }
     const consent = JSON.parse(raw) as { functional?: boolean }
     return consent?.functional === true
   } catch { return false }

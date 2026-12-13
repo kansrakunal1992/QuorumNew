@@ -17,6 +17,7 @@ import SettingsNav from '@/components/SettingsNav'
 import SettingsCard from '@/components/SettingsCard'
 import { signOutOfThisDevice } from '@/lib/sign-out'
 import { clearUserEmail } from '@/lib/storage'
+import { writeConsentCookie } from '@/lib/consent-cookie'   // R1-1: a changed choice is shared with the website too
 
 const CONSENT_KEY = 'quorum_cookie_consent'
 
@@ -104,7 +105,9 @@ export default function PrivacyCenterPage() {
   }
 
   const saveConsent = () => {
-    writeConsent({ necessary: true, functional, analytics, ts: Date.now() })
+    const next = { necessary: true as const, functional, analytics, ts: Date.now() }
+    writeConsent(next)
+    writeConsentCookie(next)
     setConsentSaved(true)
     setTimeout(() => setConsentSaved(false), 2400)
   }

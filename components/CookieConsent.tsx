@@ -15,6 +15,7 @@
 
 import { useState, useEffect } from 'react'
 import { track } from '@/lib/track'   // v14: how many visitors see, accept, reject or ignore the banner
+import { readConsentCookie, writeConsentCookie } from '@/lib/consent-cookie'   // R1-1: the choice follows the person from the website
 
 const CONSENT_KEY = 'quorum_cookie_consent'
 
@@ -29,12 +30,17 @@ function readConsent(): ConsentState | null {
   if (typeof window === 'undefined') return null
   try {
     const raw = localStorage.getItem(CONSENT_KEY)
-    return raw ? (JSON.parse(raw) as ConsentState) : null
+    if (raw) return JSON.parse(raw) as ConsentState
+    // Answered already on the website (same parent domain)? Adopt it quietly: no second banner, nothing new stored.
+    const shared = readConsentCookie()
+    if (shared) { try { localStorage.setItem(CONSENT_KEY, JSON.stringify(shared)) } catch {} ; return shared }
+    return null
   } catch { return null }
 }
 
 function writeConsent(s: ConsentState): void {
   try { localStorage.setItem(CONSENT_KEY, JSON.stringify(s)) } catch {}
+  writeConsentCookie(s)   // so the website knows too
 }
 
 export default function CookieConsent() {

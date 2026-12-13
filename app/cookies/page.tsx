@@ -16,8 +16,8 @@ const STORAGE_REGISTRY = [
   {
     key: 'quorum_cookie_consent',
     category: 'Strictly Necessary',
-    purpose: 'Records your cookie consent choices (necessary, functional, analytics). Required to respect your preferences.',
-    duration: 'Until manually cleared',
+    purpose: 'Records your cookie choice (Essential only or Accept all). Kept in local storage here and ALSO as one small cookie on quorumvault.org, so the website and this app share your answer and do not ask twice. It holds your choice and the time you made it, nothing else.',
+    duration: 'Local storage: until manually cleared. Cookie: 1 year',
     consent: false,
   },
   {
@@ -239,12 +239,14 @@ export default function CookiePolicyPage() {
             fontSize: 15, color: 'var(--text-2)', lineHeight: 1.8, marginBottom: 36,
             borderLeft: '2px solid var(--gold-dim)', paddingLeft: 16,
           }}>
-            Quorum does not use traditional HTTP cookies. Instead, we use browser{' '}
+            Quorum mostly stores things in browser{' '}
             <strong style={{ color: 'var(--text-1)' }}>local storage</strong> and{' '}
             <strong style={{ color: 'var(--text-1)' }}>session storage</strong> — similar
             technologies that store small pieces of data in your browser. Local storage persists
             until cleared; session storage clears automatically when you close the tab or browser.
-            This page lists every key we store, what it contains, and how to manage it.
+            The one cookie we set ourselves is a small one that records whether you chose &ldquo;Essential only&rdquo; or
+            &ldquo;Accept all&rdquo;, so the website and the app do not ask you twice. This page lists every key we store,
+            what it contains, and how to manage it.
           </p>
 
           {/* Category legend */}
