@@ -24,6 +24,18 @@ lib/convene-gate.ts: the sign-in step before the Council is ON by default and no
 would be false for a first decision. The d3 gate (NEXT_PUBLIC_AUTH_GATE_MODE) is OFF by default, but would also contradict the line at
 the third decision if switched on. Revisit only with those two switches.
 
+## Verified in a real browser (round 2 addition)
+Booted the app locally and drove it with Chromium: a brand-new visitor gets the film from the first paint (no flash of the product); it ends,
+removes itself and hands off to the input; Skip, Escape and tap work; the same visitor arriving via ?scenario= / ?q=1 / ?decision= still sees it;
+a device id, a signed-in email, the seen flag, a theme choice, reduced motion and an automated browser do not; reloading never flashes it;
+on a phone nothing is focused afterwards (no keyboard); the new front door renders hydrated with the mic inside the box, both rows open on
+tap, the example refresh and the guided link work; no console or CSP errors. One bug found and fixed this way: the mic edge poked past the box.
+
+## This screen needs these flags ON in the environment (your live app evidently has them)
+NEXT_PUBLIC_NATURAL_INTAKE_ENABLED=true   without it the app renders the classic HomeClient, which has neither this front door nor the earlier one.
+NEXT_PUBLIC_UNIFIED_SESSION_ENABLED=true  without it a brand-new visitor gets the "Before you begin" profile modal ~1.2s after load, on top of the front door.
+(Both pre-existing; no code change. Worth confirming on the live environment.)
+
 ## Needs a human
 - /videos/quorum-intro.mp4 is not in this repo. "Watch the intro" shows only if that file is deployed (the component HEAD-checks it).
 - Dark is the default theme (layout + ThemeToggle). Revert = those two literals back to "light".

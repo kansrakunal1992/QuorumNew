@@ -752,9 +752,10 @@ const founderFrontDoor = isFounderFrontDoorEnabled()   // v18: lead with consequ
         }}
       />
       {/* Disagree front door: the mic lives INSIDE the box (the labelled "Or speak your decision" row is gone), so the box, the mic
-          and the button are one object and the screen has one primary action. Same component, same handlers. */}
+          and the button are one object and the screen has one primary action. Same component, same handlers. bottom is 12, not 6: the wrapper
+          is a few px taller than the textarea, and at 6 the button's edge pokes past the border (seen in a real browser). */}
       {!started && disagreeDoor && (
-        <div style={{ position: 'absolute', right: 6, bottom: 6 }}>
+        <div style={{ position: 'absolute', right: 6, bottom: 12 }}>
           <VoiceInput compact onStart={handleVoiceStart} onTranscript={handleVoiceTranscript} />
         </div>
       )}

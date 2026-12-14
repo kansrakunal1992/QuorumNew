@@ -141,7 +141,7 @@ describe('the explainer renders in parts, and "all" is exactly what it was', () 
 describe('the mic lives inside the box', () => {
   it('compact mic inside the textarea wrapper for this door; the labelled row only for the earlier screens', () => {
     const c = src('components/ChatIntake.tsx')
-    expect(c).toMatch(/\{!started && disagreeDoor && \(\s*<div style=\{\{ position: 'absolute', right: 6, bottom: 6 \}\}>\s*<VoiceInput compact/)
+    expect(c).toMatch(/\{!started && disagreeDoor && \(\s*<div style=\{\{ position: 'absolute', right: 6, bottom: 12 \}\}>\s*<VoiceInput compact/)
     expect(c).toContain('{!disagreeDoor && <>{!started && <VoiceInput onStart={handleVoiceStart} onTranscript={handleVoiceTranscript} />}</>}')
     expect(c).toContain("paddingRight: !started && disagreeDoor ? 56 : undefined")   // text never runs under the icon
   })
