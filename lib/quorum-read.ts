@@ -28,7 +28,7 @@
  *      a claim that then visibly fails to pay off.
  *
  * MODEL ROUTING: buildStructuralSummary() below uses `provider: 'openai'`
- * (GPT-5-mini), matching the exact precedent already set for the seven
+ * (OpenAI fast model), matching the exact precedent already set for the seven
  * other internal system/utility calls in this app (Examiner question
  * generation, Decision Brief generation, Mirror Fingerprint narrative, the
  * alerts fallback route, voice cleanup — see the "Provider migration
@@ -171,7 +171,7 @@ export async function buildStructuralSummary(
       300,
       // temperature is passed for documentation/future-proofing consistency
       // with the other 'openai' call sites (e.g. mirror/alerts/fallback) —
-      // GPT-5-mini silently ignores it today (see completeOpenAICompatible's
+      // The OpenAI fast model silently ignores it today (see completeOpenAICompatible's
       // doc comment in lib/ai-client.ts), so this has no actual effect
       // right now, but costs nothing to keep aligned with that convention.
       { provider: 'openai', systemPrompt: SUMMARY_SYSTEM_PROMPT, temperature: 0.3 },

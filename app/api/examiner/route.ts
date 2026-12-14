@@ -40,7 +40,7 @@
  *   - GET handler: contextual rule question personalisation.
  *
  * Provider migration (2026-08): every createCompletion call in this file
- * used `provider: 'deepseek'`, now `provider: 'openai'` (GPT-5-mini,
+ * used `provider: 'deepseek'`, now `provider: 'openai'` (OpenAI fast model,
  * unconditional direct target — see resolveProvider's doc comment in
  * lib/ai-client.ts). All three calls here use short, tightly-capped prompts
  * (80 max tokens, "return ONLY the question" instructions) with no explicit

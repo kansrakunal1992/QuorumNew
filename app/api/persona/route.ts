@@ -1009,7 +1009,7 @@ Apply the VERDICT STABILITY instruction above using this data.`
     // Provider migration (2026-08): every advisor persona call (all six —
     // synthesis is unaffected, still 'anthropic') used `provider: 'deepseek'`
     // here and in the createStream call below; now `provider: 'openai'`
-    // (GPT-5-mini, unconditional direct target — see resolveProvider's doc
+    // (OpenAI fast model, unconditional direct target — see resolveProvider's doc
     // comment in lib/ai-client.ts). This is the highest-volume real-world
     // consequence of that migration in the whole codebase — under today's
     // default (TIERED_ROUTING_ENABLED=false) configuration, this is what

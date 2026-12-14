@@ -54,7 +54,7 @@ ${raw}`
   let cleaned: string
   try {
     // Provider migration (2026-08): was `provider: 'deepseek'`, now
-    // `provider: 'openai'` (GPT-5-mini, unconditional direct target — see
+    // `provider: 'openai'` (OpenAI fast model, unconditional direct target — see
     // resolveProvider's doc comment in lib/ai-client.ts). No explicit
     // temperature was set here before, so nothing changes there.
     cleaned = (await createCompletion(prompt, 600, { provider: 'openai' })).trim()

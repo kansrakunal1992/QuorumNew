@@ -1793,7 +1793,7 @@ Generate the Decision Brief now.`
 
       try {
         // Provider migration (2026-08): was `provider: 'deepseek'`, now
-        // `provider: 'openai'` (GPT-5-mini, unconditional direct target —
+        // `provider: 'openai'` (OpenAI fast model, unconditional direct target —
         // see resolveProvider's doc comment in lib/ai-client.ts). No
         // explicit temperature was set on this call before, so nothing
         // changes there; GPT-5-family models silently ignore any

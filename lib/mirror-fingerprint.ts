@@ -228,7 +228,7 @@ Weave this in only where it adds color consistent with the bias/decision-type ev
   const prompt = basePrompt + formingGuidance + foundationalGuidance
 
   // Provider migration (2026-08): was `provider: 'deepseek'`, now
-  // `provider: 'openai'` (GPT-5-mini, unconditional direct target — see
+  // `provider: 'openai'` (OpenAI fast model, unconditional direct target — see
   // resolveProvider's doc comment in lib/ai-client.ts). No explicit
   // temperature was set here before, so nothing changes there.
   const raw   = await createCompletion(prompt, 2000, { provider: 'openai' })

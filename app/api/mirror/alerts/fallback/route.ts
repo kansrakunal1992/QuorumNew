@@ -134,7 +134,7 @@ Does this draft show evidence of ANY of the biases listed above — and only tho
     let raw: string
     try {
       // Provider migration (2026-08): was `provider: 'deepseek',
-      // temperature: 0.1`, now `provider: 'openai'` (GPT-5-mini,
+      // temperature: 0.1`, now `provider: 'openai'` (OpenAI fast model,
       // unconditional direct target — see resolveProvider's doc comment in
       // lib/ai-client.ts).
       //
@@ -148,7 +148,7 @@ Does this draft show evidence of ANY of the biases listed above — and only tho
       // while they're still drafting their decision — conservative and
       // low-variance, minimizing the odds of flagging a bias that isn't
       // really there. That deliberate conservatism is not guaranteed at
-      // GPT-5-mini's default temperature. The `temperature: 0.1` argument
+      // the OpenAI fast model's default temperature. The `temperature: 0.1` argument
       // is left in place below (rather than removed) so the intent stays
       // documented in the code and so this call automatically regains real
       // temperature control if OPENAI_FAST_MODEL is ever pointed at a

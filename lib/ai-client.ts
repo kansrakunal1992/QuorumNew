@@ -265,7 +265,7 @@ const ELITE_PREMIUM_MODEL = process.env.ELITE_PREMIUM_MODEL ?? 'claude-sonnet-4-
 // var lets Free/Elite's fast role be pointed at any candidate with zero code
 // change, so the comparison can be run and switched live:
 //   FAST_MODEL_PROVIDER_x=mistral (default) → unchanged legacy behavior
-//   FAST_MODEL_PROVIDER_x=openai            → OpenAI GPT-5 mini
+//   FAST_MODEL_PROVIDER_x=openai            → OpenAI GPT-6.1 Terra (OPENAI_FAST_MODEL)
 //   FAST_MODEL_PROVIDER_x=gemini            → Google Gemini 2.5 Flash
 //   FAST_MODEL_PROVIDER_x=deepseek          → DeepSeek v4 Pro, thinking OFF
 //                                              (hardcoded — see DEEPSEEK_THINKING
@@ -308,7 +308,20 @@ if (FAST_MODEL_PROVIDER_FREE === 'anthropic' && process.env.NODE_ENV === 'produc
 }
 
 const OPENAI_API_KEY    = process.env.OPENAI_API_KEY ?? ''
-const OPENAI_FAST_MODEL = process.env.OPENAI_FAST_MODEL ?? 'gpt-5-mini'
+// Dec 2026: gpt-5-mini was shut down by OpenAI on 2026-12-11. OpenAI's listed
+// replacement is gpt-6.1-terra ($1.00 in / $5.00 out per 1M tokens, vs
+// gpt-5-mini's $0.25 / $2.00). gpt-6-luna ($0.10 / $0.50) is the cheaper
+// option — set OPENAI_FAST_MODEL=gpt-6-luna to switch with no code change.
+const OPENAI_FAST_MODEL = process.env.OPENAI_FAST_MODEL ?? 'gpt-6.1-terra'
+
+// GPT-6 family does not accept reasoning_effort 'minimal' (the value this file
+// pinned for GPT-5-family). OpenAI's migration guide says to start with 'low'
+// and compare. 'none' is supported on gpt-6.1-terra and gpt-6-luna and is the
+// closest behavior to the old 'minimal' (no hidden reasoning tokens eating the
+// max_completion_tokens budget — see isOpenAIReasoningModel's doc comment);
+// switch to it via OPENAI_FAST_REASONING_EFFORT=none if truncation reappears.
+// Note: temperature/top_p are only accepted by the API when effort is 'none'.
+const OPENAI_FAST_REASONING_EFFORT = (process.env.OPENAI_FAST_REASONING_EFFORT ?? 'low').toLowerCase()
 
 const GEMINI_API_KEY    = process.env.GEMINI_API_KEY ?? ''
 const GEMINI_FAST_MODEL = process.env.GEMINI_FAST_MODEL ?? 'gemini-2.5-flash'
@@ -326,7 +339,7 @@ const deepseek  = new OpenAI({ apiKey: process.env.DEEPSEEK_API_KEY ?? '', baseU
 // request/response shape as OpenAI's SDK expects.
 const mistral = new OpenAI({ apiKey: MISTRAL_API_KEY, baseURL: 'https://api.mistral.ai/v1' })
 
-// OpenAI (GPT-5 mini) — fast-role candidate. Default OpenAI SDK baseURL
+// OpenAI (GPT-6.1 Terra by default) — fast-role candidate. Default OpenAI SDK baseURL
 // (api.openai.com) needs no override.
 const openaiFast = new OpenAI({ apiKey: OPENAI_API_KEY })
 
@@ -418,16 +431,21 @@ function getRetryAfterMs(err: unknown): number | null {
   return Number.isNaN(asDate) ? null : Math.max(0, asDate - Date.now())
 }
 
-// ── GPT-5-family request-shape quirks ────────────────────────────────────────
-// OpenAI's GPT-5 family (gpt-5, gpt-5-mini, gpt-5-nano, and dated snapshots)
-// rejects two params every other OpenAI-compatible provider in this file
+// ── OpenAI reasoning-model (GPT-5 / GPT-6 family) request-shape quirks ───────
+// Dec 2026 migration: gpt-5-mini shut down 2026-12-11 → gpt-6.1-terra. The GPT-6
+// family keeps the same two quirks below, so the detector now matches both
+// `gpt-5*` and `gpt-6*`. The only behavioral change is reasoning_effort:
+// 'minimal' (GPT-5) is replaced by OPENAI_FAST_REASONING_EFFORT (default 'low').
+//
+// OpenAI's GPT-5/GPT-6 families (gpt-5, gpt-5-mini, gpt-6.1-terra, gpt-6-luna,
+// and dated snapshots) reject two params every other OpenAI-compatible provider in this file
 // (DeepSeek, Mistral, Gemini, self-hosted) accepts fine:
 //   - `max_tokens` → 400 "Unsupported parameter: 'max_tokens'... use
 //     'max_completion_tokens' instead"
 //   - `temperature` (any value but the default, 1) → 400 "Unsupported value:
 //     'temperature' does not support X with this model"
 // Detected by model-name prefix rather than by ResolvedTarget.kind, so this
-// stays correct if OPENAI_FAST_MODEL is ever pointed at a non-GPT-5 OpenAI
+// stays correct if OPENAI_FAST_MODEL is ever pointed at a non-reasoning OpenAI
 // model (e.g. gpt-4.1-mini), which has neither restriction.
 //
 // Bug fix (Aug 2026) — silent truncation via invisible reasoning tokens:
@@ -446,7 +464,7 @@ function getRetryAfterMs(err: unknown): number | null {
 // leaving little or nothing for the actual verdict/synthesis text — this
 // is a widely-reported OpenAI API behavior (see e.g. openai-python#2546),
 // not specific to Quorum's prompts. Fixed by pinning reasoning_effort to
-// 'minimal' for every GPT-5-family call in this file — this role is meant
+// 'minimal' for every GPT-5-family call in this file (now OPENAI_FAST_REASONING_EFFORT) — this role is meant
 // to be the FAST role to begin with, so suppressing the model's own
 // deliberation is the correct behavior here, not a workaround being forced
 // onto it. This does not necessarily mean gpt-5-mini's underlying output
@@ -455,9 +473,14 @@ function getRetryAfterMs(err: unknown): number | null {
 // persona/error symptoms specifically should not recur after this fix, so
 // a re-test with this fix in place is needed before drawing a capability
 // conclusion from the earlier (pre-fix) run.
-function isGpt5ReasoningModel(model: string): boolean {
-  return /^gpt-5/.test(model)
+function isOpenAIReasoningModel(model: string): boolean {
+  return /^gpt-[56]/.test(model)
 }
+
+// temperature/top_p are only accepted by GPT-6 when reasoning effort is 'none'.
+// Every GPT-5-family call before the migration ignored temperature outright;
+// this keeps that behavior except where the API now allows it.
+const OPENAI_TEMPERATURE_ALLOWED = OPENAI_FAST_REASONING_EFFORT === 'none'
 
 function isTransientError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false
@@ -642,7 +665,7 @@ interface ResolveResult {
  * lib/tier-context.ts doc comment on why that's the safe default for an
  * un-wired call site).
  *
- * requested === 'openai' (added 2026-08, DeepSeek → GPT-5-mini migration):
+ * requested === 'openai' (added 2026-08, DeepSeek → OpenAI fast-model migration; model is OPENAI_FAST_MODEL, gpt-6.1-terra as of 2026-12):
  * unconditional direct target, resolved BEFORE either path above and not
  * subject to tiering, per-user overrides, or ROUTING_MODE at all. This is
  * deliberately different from how 'deepseek' behaves — 'deepseek' still
@@ -814,7 +837,7 @@ interface StreamResult {
  */
 export interface CompletionOptions {
   /** Pin this call to a specific provider (legacy) / role (tiered). See file doc comment.
-   *  'openai' forces GPT-5-mini directly, unconditionally — see resolveProvider's
+   *  'openai' forces the OpenAI fast model (OPENAI_FAST_MODEL) directly, unconditionally — see resolveProvider's
    *  doc comment on that branch for why it's handled differently from the other two. */
   provider?: 'anthropic' | 'deepseek' | 'openai'
   /**
@@ -847,15 +870,15 @@ async function streamOpenAICompatible(
   label:        string,
   thinking?:    'enabled' | 'disabled',
 ): Promise<StreamResult> {
-  // See isGpt5ReasoningModel doc comment — GPT-5-family models need
+  // See isOpenAIReasoningModel doc comment — GPT-5/GPT-6-family models need
   // max_completion_tokens instead of max_tokens, AND reasoning_effort
-  // pinned to 'minimal' or their default reasoning pass can silently eat
-  // the whole token budget before any visible content is written.
-  const gpt5 = isGpt5ReasoningModel(model)
+  // pinned low (OPENAI_FAST_REASONING_EFFORT) or their default reasoning pass
+  // can silently eat the whole token budget before any visible content is written.
+  const gpt5 = isOpenAIReasoningModel(model)
   const stream = await withRetry(
     () => client.chat.completions.create({
       model,
-      ...(gpt5 ? { max_completion_tokens: maxTokens, reasoning_effort: 'minimal' } : { max_tokens: maxTokens }),
+      ...(gpt5 ? { max_completion_tokens: maxTokens, reasoning_effort: OPENAI_FAST_REASONING_EFFORT } : { max_tokens: maxTokens }),
       stream:     true,
       messages:   [{ role: 'system', content: systemPrompt }, ...messages],
       ...(thinking ? { thinking: { type: thinking } } : {}),
@@ -898,20 +921,20 @@ async function completeOpenAICompatible(
   if (systemPrompt) msgs.push({ role: 'system', content: systemPrompt })
   msgs.push({ role: 'user', content: prompt })
 
-  // See isGpt5ReasoningModel doc comment — GPT-5-family models need
+  // See isOpenAIReasoningModel doc comment — GPT-5/GPT-6-family models need
   // max_completion_tokens instead of max_tokens, reject any non-default
-  // temperature outright (structured/low-temperature callers — e.g. the
-  // ontology tagger, bias scorer — silently lose temperature control on this
-  // target; there is no equivalent knob to substitute it with), and need
-  // reasoning_effort pinned to 'minimal' or their default reasoning pass can
+  // temperature unless reasoning effort is 'none' (structured/low-temperature
+  // callers — e.g. the ontology tagger, bias scorer — silently lose temperature
+  // control on this target unless OPENAI_FAST_REASONING_EFFORT=none), and need
+  // reasoning_effort pinned low or their default reasoning pass can
   // silently consume the whole completion budget before any visible content.
-  const gpt5 = isGpt5ReasoningModel(model)
+  const gpt5 = isOpenAIReasoningModel(model)
   const res = await withRetry(
     () => client.chat.completions.create({
       model,
-      ...(gpt5 ? { max_completion_tokens: maxTokens, reasoning_effort: 'minimal' } : { max_tokens: maxTokens }),
+      ...(gpt5 ? { max_completion_tokens: maxTokens, reasoning_effort: OPENAI_FAST_REASONING_EFFORT } : { max_tokens: maxTokens }),
       stream:     false,
-      ...(temperature !== undefined && thinking !== 'enabled' && !gpt5 ? { temperature } : {}),
+      ...(temperature !== undefined && thinking !== 'enabled' && (!gpt5 || OPENAI_TEMPERATURE_ALLOWED) ? { temperature } : {}),
       messages:   msgs,
       ...(thinking ? { thinking: { type: thinking } } : {}),
     } as any),
@@ -972,8 +995,8 @@ export async function createStream(
       )
     }
     case 'openai-fast':
-      // No admission-control queue here (unlike mistral-cloud above) — GPT-5
-      // mini's per-account RPS/TPM ceiling is far above this app's real call
+      // No admission-control queue here (unlike mistral-cloud above) — the OpenAI
+      // fast model's per-account RPS/TPM ceiling is far above this app's real call
       // volume even at Tier 1, so proactive gating isn't needed; withRetry's
       // reactive 429 handling (shared by all OpenAI-compatible targets) is
       // sufficient. Re-evaluate if real usage says otherwise.

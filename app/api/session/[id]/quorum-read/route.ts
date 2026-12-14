@@ -7,7 +7,7 @@
 //
 // Returns everything the client needs to render the screen in one round
 // trip: the AI-generated plain-English summary (lib/quorum-read.ts's
-// buildStructuralSummary — GPT-5-mini, unconditional, see that file's
+// buildStructuralSummary — OpenAI fast model, unconditional, see that file's
 // header comment on why), plus the deterministic tension prediction and
 // readiness state (both free/instant, computed here rather than trusted
 // from the client — same reasoning as PR5's persona/route.ts readiness

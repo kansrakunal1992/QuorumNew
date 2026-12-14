@@ -92,7 +92,7 @@ export const FAQS: FAQItem[] = [
   },
   {
     q: 'What AI models power Quorum?',
-    a: "Quorum uses different models for different plans, matched to what each plan is for. Free runs on GPT-5-mini end-to-end — strong reasoning at a cost that keeps the free tier sustainable for everyone. Elite pairs GPT-5-mini for fast reasoning with Claude Sonnet for Quorum's deepest analysis — Council Synthesis, Mirror, and long-term pattern-reading. Private runs entirely inside your own infrastructure, on either self-hosted Qwen or self-hosted Mistral, whichever you choose.",
+    a: "Quorum uses different models for different plans, matched to what each plan is for. Free runs on GPT-6.1 Terra end-to-end — strong reasoning at a cost that keeps the free tier sustainable for everyone. Elite pairs GPT-6.1 Terra for fast reasoning with Claude Sonnet for Quorum's deepest analysis — Council Synthesis, Mirror, and long-term pattern-reading. Private runs entirely inside your own infrastructure, on either self-hosted Qwen or self-hosted Mistral, whichever you choose.",
   },
   {
     q: 'Where is my data processed?',
